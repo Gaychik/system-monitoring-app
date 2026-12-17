@@ -1,0 +1,35 @@
+{
+  "name": "academy-support-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "System Vizor Top — веб-сервис мониторинга неисправностей академии (Frontend + API, часть №2 ТЗ)",
+  "scripts": {
+    "dev": "next dev",
+    "dev:lan": "next dev -H 0.0.0.0",
+    "build": "next build",
+    "start": "next start",
+    "start:lan": "next start -H 0.0.0.0",
+    "lan:info": "node scripts/lan-info.mjs",
+    "typecheck": "tsc --noEmit",
+    "setup:local": "node scripts/setup-local.mjs",
+    "smoke": "node scripts/api-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "html5-qrcode": "2.3.9",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5.9.0"
+  }
+}
