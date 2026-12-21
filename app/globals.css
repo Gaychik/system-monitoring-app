@@ -1,0 +1,990 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-pt-serif), "PT Serif", Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #f5f4ef;
+  --color-paper-deep: #e9e6de;
+  --color-cream: #faf9f6;
+  --color-surface: #ffffff;
+  --color-ink: #16181d;
+  --color-ink-soft: #343b46;
+  --color-muted: #6d7480;
+  --color-line: #e1ded6;
+  --color-night: #151a21;
+  --color-brand: #1f3a5f;
+  --color-brand-deep: #142a47;
+  --color-brand-solid: #1f3a5f;
+  --color-brand-solid-hover: #142a47;
+  --color-brand-ink: #1f3a5f;
+  --color-brand-soft: #e9eef5;
+  --color-green: #2f6f55;
+  --color-green-soft: #e7f0ea;
+  --color-amber: #936411;
+  --color-amber-soft: #f6eedf;
+  --color-red: #9f3a33;
+  --color-red-soft: #f5e7e5;
+  --color-teal: #2b626c;
+  --color-teal-soft: #e5eff0;
+
+  --shadow-card: 0 1px 2px rgba(22, 24, 29, 0.04), 0 10px 26px -20px rgba(22, 24, 29, 0.18);
+  --shadow-float: 0 24px 70px -36px rgba(22, 24, 29, 0.45);
+  --shadow-button: 0 1px 2px rgba(22, 24, 29, 0.14);
+
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1.25rem;
+
+  --animate-fade-in: fade-in 0.3s ease-out both;
+  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-up-slow: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  --animate-pop: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 11s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.7s linear infinite;
+  --animate-bounce-soft: bounce-soft 1.4s ease-in-out infinite;
+  --animate-bar: bar-progress 1.6s ease-in-out infinite;
+}
+
+/*
+ * Семантические токены темы.
+ * Tailwind-утилиты ссылаются на --color-*, поэтому переопределение в
+ * [data-theme="dark"] автоматически перекрашивает весь интерфейс.
+ * «ink» — цвет текста (в тёмной теме светлый), «night» — всегда тёмные
+ * акцентные поверхности: шапка входа, карточка статуса, активные таблетки.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --glass-bg: rgba(245, 244, 239, 0.92);
+  --selection-bg: #cfdae8;
+  --selection-fg: #16181d;
+  --scrollbar-thumb: rgba(22, 24, 29, 0.16);
+  --scrollbar-thumb-hover: rgba(22, 24, 29, 0.28);
+  --skeleton-base: #e9e6de;
+  --skeleton-highlight: rgba(255, 255, 255, 0.55);
+  --grid-color: rgba(22, 24, 29, 0.04);
+  --dot-color: rgba(22, 24, 29, 0.12);
+  --blueprint-grid: rgba(22, 24, 29, 0.04);
+  --blueprint-line: rgba(22, 24, 29, 0.07);
+  --blueprint-line-strong: rgba(22, 24, 29, 0.16);
+  --blueprint-text: rgba(22, 24, 29, 0.28);
+  --blueprint-faint: rgba(22, 24, 29, 0.13);
+  --blueprint-surface: rgba(255, 255, 255, 0.5);
+  --blueprint-surface-strong: rgba(255, 255, 255, 0.75);
+  --blueprint-corridor: rgba(255, 255, 255, 0.7);
+  --blueprint-plant: rgba(47, 111, 85, 0.5);
+  --blueprint-plant-soft: rgba(47, 111, 85, 0.35);
+  --blueprint-entry-bg: rgba(31, 58, 95, 0.1);
+  --blueprint-entry-line: rgba(31, 58, 95, 0.65);
+  --plan-dot: rgba(22, 24, 29, 0.09);
+  --plan-desk: #ffffff;
+  --plan-desk-edge: rgba(22, 24, 29, 0.08);
+  --plan-desk-line: rgba(22, 24, 29, 0.12);
+  --plan-monitor: #22324a;
+  --plan-monitor-edge: rgba(22, 24, 29, 0.2);
+  --plan-seat-line: rgba(22, 24, 29, 0.12);
+  --plan-window-bg: rgba(31, 58, 95, 0.08);
+  --plan-window-line: rgba(31, 58, 95, 0.16);
+  --plan-door: rgba(22, 24, 29, 0.08);
+  --plan-hint: rgba(22, 24, 29, 0.3);
+  --room-inset: rgba(255, 255, 255, 0.7);
+  --room-shadow: rgba(22, 24, 29, 0.4);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #0a0e13;
+  --color-paper-deep: #0f151d;
+  --color-cream: #121922;
+  --color-surface: #0f161f;
+  --color-ink: #edf1f6;
+  --color-ink-soft: #c7cfd9;
+  --color-muted: #8b95a3;
+  --color-line: #222b37;
+  --color-night: #0d131b;
+  --color-brand: #a9c0d9;
+  --color-brand-deep: #7b9ab8;
+  --color-brand-solid: #31517a;
+  --color-brand-solid-hover: #3b5f8d;
+  --color-brand-ink: #b6cbe0;
+  --color-brand-soft: #182638;
+  --color-green: #5cbf97;
+  --color-green-soft: #112b23;
+  --color-amber: #d3b06b;
+  --color-amber-soft: #2b2315;
+  --color-red: #dd817a;
+  --color-red-soft: #301b1a;
+  --color-teal: #72b7c2;
+  --color-teal-soft: #0f2a2f;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -22px rgba(0, 0, 0, 0.8);
+  --shadow-float: 0 30px 80px -40px rgba(0, 0, 0, 0.85);
+  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  --glass-bg: rgba(10, 14, 19, 0.88);
+  --selection-bg: #2a3f59;
+  --selection-fg: #edf1f6;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --skeleton-base: #172134;
+  --skeleton-highlight: rgba(255, 255, 255, 0.06);
+  --grid-color: rgba(255, 255, 255, 0.045);
+  --dot-color: rgba(255, 255, 255, 0.12);
+  --blueprint-grid: rgba(255, 255, 255, 0.04);
+  --blueprint-line: rgba(255, 255, 255, 0.07);
+  --blueprint-line-strong: rgba(255, 255, 255, 0.15);
+  --blueprint-text: rgba(255, 255, 255, 0.25);
+  --blueprint-faint: rgba(255, 255, 255, 0.12);
+  --blueprint-surface: rgba(255, 255, 255, 0.035);
+  --blueprint-surface-strong: rgba(255, 255, 255, 0.06);
+  --blueprint-corridor: rgba(255, 255, 255, 0.035);
+  --blueprint-plant: rgba(61, 220, 151, 0.5);
+  --blueprint-plant-soft: rgba(61, 220, 151, 0.35);
+  --blueprint-entry-bg: rgba(169, 192, 217, 0.14);
+  --blueprint-entry-line: rgba(169, 192, 217, 0.7);
+  --plan-dot: rgba(255, 255, 255, 0.07);
+  --plan-desk: #131d2e;
+  --plan-desk-edge: rgba(255, 255, 255, 0.1);
+  --plan-desk-line: rgba(255, 255, 255, 0.18);
+  --plan-monitor: #22345e;
+  --plan-monitor-edge: rgba(255, 255, 255, 0.12);
+  --plan-seat-line: rgba(255, 255, 255, 0.18);
+  --plan-window-bg: rgba(169, 192, 217, 0.1);
+  --plan-window-line: rgba(169, 192, 217, 0.22);
+  --plan-door: rgba(255, 255, 255, 0.08);
+  --plan-hint: rgba(255, 255, 255, 0.3);
+  --room-inset: rgba(255, 255, 255, 0.06);
+  --room-shadow: rgba(0, 0, 0, 0.9);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes bounce-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes bar-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+    border: 3px solid var(--color-paper);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-app {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 1.125rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-app {
+      padding-inline: 1.75rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container-app {
+      padding-inline: 2.25rem;
+    }
+  }
+
+  .eyebrow {
+    @apply flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+
+  .panel {
+    @apply rounded-xl border border-line bg-surface shadow-card;
+  }
+
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[12px] font-semibold text-ink-soft;
+  }
+
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-3 text-[14px] text-ink placeholder:text-muted transition duration-200;
+  }
+
+  .field-input:hover {
+    @apply border-ink/20;
+  }
+
+  .field-input:focus {
+    @apply border-brand outline-none ring-3 ring-brand/10;
+  }
+
+  .field-input[aria-invalid="true"] {
+    @apply border-red ring-red/10;
+  }
+
+  .btn-base {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-primary {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg bg-night px-4 py-2.5 text-[13px] font-semibold text-white shadow-button transition-all duration-200 hover:bg-brand-solid focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-brand {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg bg-brand-solid px-4 py-2.5 text-[13px] font-semibold text-white shadow-button transition-all duration-200 hover:bg-brand-solid-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-outline {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-[13px] font-semibold text-ink transition-all duration-200 hover:border-ink/20 hover:bg-cream focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-ghost {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold text-ink-soft transition-all duration-200 hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .icon-button {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-all duration-200 hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .skeleton {
+    @apply rounded-2xl;
+    background-color: var(--skeleton-base);
+    background-image: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0,
+      var(--skeleton-highlight) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    background-size: 400px 100%;
+    background-repeat: no-repeat;
+    animation: var(--animate-shimmer);
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .bg-dots {
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+/* ── Interactive floor plan ───────────────────────────────────────────── */
+.map-room {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid var(--room-line);
+  border-radius: 12px;
+  padding: clamp(0.45rem, 1.05vw, 0.85rem);
+  text-align: left;
+  color: var(--brand-ink, var(--color-ink));
+  background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  box-shadow: inset 0 1px 0 var(--room-inset), 0 1px 2px rgba(22, 24, 29, 0.05);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+  isolation: isolate;
+  container-type: inline-size;
+  animation: var(--animate-fade-up);
+}
+
+.map-room[data-plaque-ink="dark"] {
+  --brand-ink: #10151d;
+}
+
+.map-room[data-plaque-ink="light"] {
+  --brand-ink: #ffffff;
+}
+
+.map-room[data-plaque-meta-ink="dark"] {
+  --brand-meta-ink: #10151d;
+}
+
+.map-room[data-plaque-meta-ink="light"] {
+  --brand-meta-ink: #ffffff;
+}
+
+/* У узких/невысоких аудиторий меньше внутренних отступов, чтобы название и бейдж помещались. */
+.map-room[data-narrow="true"],
+.map-room[data-compact="true"] {
+  padding: 0.35rem 0.4rem;
+}
+
+.map-room-title {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-size: clamp(0.82rem, 18.5cqw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+@container (max-width: 110px) {
+  .map-room-status-text {
+    display: none;
+  }
+
+  .map-room-status {
+    padding: 0.18rem;
+  }
+
+  /* В узкой карточке бейдж «пусто» и крупный счётчик ПК могут не поместиться
+     в одну строку — переносим счётчик на следующую, чтобы не было наложения. */
+  .map-room-meta {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+
+  .map-room-count {
+    margin-left: auto;
+  }
+}
+
+.map-room-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  color: var(--brand-meta-ink, var(--brand-ink));
+}
+
+.map-room-meta-left {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.map-room-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 0.14rem 0.34rem;
+  color: #1a2230;
+  font-size: clamp(0.42rem, 7cqw, 0.62rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+
+.map-room-status-dot {
+  flex-shrink: 0;
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  background: var(--room);
+}
+
+.map-room-status-text {
+  letter-spacing: 0.01em;
+}
+
+.map-room-count {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 12cqw, 1.1rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.map-room-empty {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 0.12rem 0.38rem;
+  color: #1a2230;
+  font-size: clamp(0.42rem, 7cqw, 0.62rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.map-room::after {
+  content: none;
+}
+
+.map-room:hover {
+  transform: translateY(-1px);
+  border-color: var(--room);
+  box-shadow: inset 0 1px 0 var(--room-inset), 0 6px 16px -10px var(--room-shadow);
+}
+
+.map-room[data-color="green"] {
+  --room: #2f6f55;
+  --room-soft: #e7f0ea;
+  --room-line: rgba(47, 111, 85, 0.26);
+  --room-glow: transparent;
+  --room-bg: #fbfdfb;
+}
+
+.map-room[data-color="yellow"] {
+  --room: #936411;
+  --room-soft: #f6eedf;
+  --room-line: rgba(147, 100, 17, 0.26);
+  --room-glow: transparent;
+  --room-bg: #fdfcf8;
+}
+
+.map-room[data-color="red"] {
+  --room: #9f3a33;
+  --room-soft: #f5e7e5;
+  --room-line: rgba(159, 58, 51, 0.26);
+  --room-glow: transparent;
+  --room-bg: #fdfafa;
+}
+
+.map-room[data-color="unknown"] {
+  --room: #8f96a3;
+  --room-soft: #f0f0f2;
+  --room-line: rgba(104, 115, 134, 0.2);
+  --room-glow: transparent;
+  --room-bg: #f8f8f9;
+}
+
+.floorplan-shell {
+  background: var(--color-cream);
+}
+
+.floorplan-blueprint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.floor-zone {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px dashed var(--blueprint-line-strong);
+  border-radius: 8px;
+  background: var(--blueprint-corridor);
+  color: var(--blueprint-text);
+  user-select: none;
+}
+
+.floor-zone[data-kind="corridor"] {
+  border-style: solid;
+  border-color: var(--blueprint-line);
+}
+
+.floor-zone-label {
+  font-family: var(--font-sans);
+  font-size: clamp(6px, 1.05vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.floor-zone[data-kind="corridor"] .floor-zone-label {
+  letter-spacing: 0.24em;
+}
+
+.floor-zone[data-kind="toilet"] {
+  border-style: solid;
+  border-color: var(--blueprint-line);
+  background: var(--blueprint-surface-strong);
+}
+
+.floor-zone[data-kind="toilet"] .floor-zone-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: clamp(6px, 0.8vw, 9px);
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
+.floor-zone[data-kind="stairs"] {
+  flex-direction: column;
+  border-style: solid;
+  border-color: var(--blueprint-line);
+  background: repeating-linear-gradient(
+    180deg,
+    var(--blueprint-surface-strong) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+.floor-zone[data-kind="stairs"] .floor-zone-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: clamp(6px, 0.78vw, 9px);
+  letter-spacing: 0.1em;
+  text-transform: none;
+}
+
+.floor-zone[data-kind="entrance"] {
+  z-index: 2;
+  border: 2px solid var(--color-brand-solid);
+  background: var(--color-brand-solid);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-solid) 22%, transparent);
+}
+
+.floor-zone-entrance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(6px, 0.86vw, 10px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+/* ── Workstation plan ─────────────────────────────────────────────────── */
+.ws-tile {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 16%;
+  height: 13%;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgba(22, 24, 29, 0.04);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ws-tile:hover {
+  transform: translate(-50%, -51%);
+  border-color: var(--color-brand);
+}
+
+.ws-tile[data-status="warning"] {
+  background: #fbf7ee;
+  border-color: rgba(147, 100, 17, 0.3);
+}
+
+.ws-tile[data-status="broken"] {
+  background: #fbf4f3;
+  border-color: rgba(159, 58, 51, 0.3);
+}
+
+.ws-tile[data-selected="true"],
+.ws-tile[data-selected="true"]:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 22%, transparent);
+  transform: translate(-50%, -51%);
+}
+
+.ws-tile:disabled {
+  cursor: default;
+}
+
+/* Режим расстановки ПК в админ-панели. */
+.ws-tile-editable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ws-tile-editable[data-dragging="true"],
+.ws-tile-editable[data-dragging="true"]:hover {
+  z-index: 6;
+  cursor: grabbing;
+  transform: translate(-50%, -50%);
+  transition: none;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+}
+
+.ws-tile-label {
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: clamp(0.55rem, 1.5vw, 0.72rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.ws-tile-icon {
+  width: clamp(1.1rem, 2.4vw, 1.55rem);
+  height: clamp(1.1rem, 2.4vw, 1.55rem);
+}
+
+.plan-surface {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--blueprint-line);
+  background: var(--color-cream);
+  aspect-ratio: 5 / 4;
+  min-height: 280px;
+}
+
+/* ── QR scanner ───────────────────────────────────────────────────────── */
+#qr-scanner-region {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #05080e;
+}
+
+#qr-scanner-region video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+#qr-scanner-region img {
+  display: none;
+}
+
+/* Своя рамка сканера; встроенную рамку html5-qrcode скрываем, чтобы не было двойной. */
+#qr-scanner-region #qr-shaded-region {
+  display: none !important;
+}
+
+/* ── Native select polish ─────────────────────────────────────────────── */
+.select-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238c99ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.75rem;
+}
+
+/* ── Theme switch ─────────────────────────────────────────────────────── */
+.theme-choice {
+  color: var(--color-muted);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.theme-choice:hover {
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+[data-theme="light"] .theme-choice-light,
+[data-theme="dark"] .theme-choice-dark,
+[data-theme="light"] .theme-choice-light:hover,
+[data-theme="dark"] .theme-choice-dark:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Dark theme: maps and blueprint surfaces ─────────────────────────── */
+[data-theme="dark"] .floorplan-shell {
+  background: var(--color-cream);
+}
+
+[data-theme="dark"] .map-room {
+  background:
+    linear-gradient(rgba(7, 11, 18, 0.55), rgba(7, 11, 18, 0.55)),
+    linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  color: #ffffff;
+  --brand-meta-ink: #ffffff;
+  box-shadow:
+    inset 0 1px 0 var(--room-inset),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .map-room-status,
+[data-theme="dark"] .map-room-empty {
+  background: rgba(8, 12, 20, 0.62);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .map-room:hover {
+  box-shadow:
+    inset 0 1px 0 var(--room-inset),
+    0 6px 18px -12px var(--room-shadow);
+}
+
+[data-theme="dark"] .map-room[data-color="green"] {
+  --room: #5cbf97;
+  --room-soft: #112b23;
+  --room-line: rgba(92, 191, 151, 0.26);
+  --room-glow: transparent;
+  --room-bg: #0e161a;
+}
+
+[data-theme="dark"] .map-room[data-color="yellow"] {
+  --room: #d3b06b;
+  --room-soft: #2b2315;
+  --room-line: rgba(211, 176, 107, 0.26);
+  --room-glow: transparent;
+  --room-bg: #16150f;
+}
+
+[data-theme="dark"] .map-room[data-color="red"] {
+  --room: #dd817a;
+  --room-soft: #301b1a;
+  --room-line: rgba(221, 129, 122, 0.26);
+  --room-glow: transparent;
+  --room-bg: #161215;
+}
+
+[data-theme="dark"] .map-room[data-color="unknown"] {
+  --room: #8b95a3;
+  --room-soft: #1b2330;
+  --room-line: rgba(139, 149, 163, 0.22);
+  --room-glow: transparent;
+  --room-bg: #0f141b;
+}
+
+[data-theme="dark"] .ws-tile {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .ws-tile[data-status="warning"] {
+  background: #17150f;
+  border-color: rgba(211, 176, 107, 0.28);
+}
+
+[data-theme="dark"] .ws-tile[data-status="broken"] {
+  background: #1a1214;
+  border-color: rgba(221, 129, 122, 0.28);
+}
+
+[data-theme="dark"] .ws-tile[data-selected="true"],
+[data-theme="dark"] .ws-tile[data-selected="true"]:hover {
+  background: #182638;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px rgba(169, 192, 217, 0.18);
+}
+
+[data-theme="dark"] .plan-surface {
+  background: var(--color-cream);
+}
