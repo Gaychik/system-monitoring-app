@@ -506,7 +506,7 @@ export function RoomExperience({ roomId, initialWorkstationId }: RoomExperienceP
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px] xl:text-[52px]">
-              Аудитория {room.number}
+              {room.title}
             </h1>
             <span
               className={cn(
@@ -590,6 +590,7 @@ export function RoomExperience({ roomId, initialWorkstationId }: RoomExperienceP
             workstations={room.workstations}
             selectedIds={selectedIds}
             disabled={planLocked}
+            showTeacherDesk={room.id !== 10 && room.id !== 14}
             onToggle={toggleWorkstation}
           />
 
@@ -681,7 +682,7 @@ export function RoomExperience({ roomId, initialWorkstationId }: RoomExperienceP
                       <Icon name="monitor" size={15} />
                     </span>
                     <span className="text-[12px] font-bold text-brand-ink">
-                      Вся аудитория {room.number}
+                      Вся аудитория «{room.title}»
                     </span>
                     <button
                       type="button"

@@ -36,6 +36,8 @@ export function buildSeedRooms(now = new Date()): StoredRoom[] {
     floor: layout.floor,
     icon: layout.icon,
     specs_profile: layout.specs_profile,
+    brand_color_1: layout.brand_color_1,
+    brand_color_2: layout.brand_color_2,
     svg_coords: { ...layout.svg_coords },
     yellow_threshold: null,
     red_threshold: null,
@@ -67,47 +69,47 @@ export function buildSeedDatabase(now = new Date()): MockDatabase {
     {
       id: 2,
       author_id: 3,
-      room_id: 2,
+      room_id: 4,
       description:
         "После входа в систему не открывается Visual Studio 2022 — окно появляется и сразу закрывается.",
       status: "new",
       priority: "normal",
       ai_summary:
-        "Аудитория 202, PC-02: Visual Studio 2022 завершается сразу после запуска. Требуется проверка журнала событий и целостности установки.",
+        "Дизайн, PC-01: Visual Studio 2022 завершается сразу после запуска. Требуется проверка журнала событий и целостности установки.",
       ai_advice_shown: false,
       created_at: iso(0, 3),
       updated_at: iso(0, 3),
-      workstation_ids: [14],
+      workstation_ids: [10],
     },
     {
       id: 3,
       author_id: 2,
-      room_id: 3,
+      room_id: 5,
       description:
         "После отключения электричества не включаются мониторы на трёх рабочих местах, системные блоки работают.",
       status: "new",
       priority: "critical",
       ai_summary:
-        "Аудитория 203, PC-05, PC-06, PC-07: мониторы не включаются после перепада питания. Требуется диагностика питания и кабелей.",
+        "RoboLab, PC-01, PC-02, PC-03: мониторы не включаются после перепада питания. Требуется диагностика питания и кабелей.",
       ai_advice_shown: false,
       created_at: iso(0, 1),
       updated_at: iso(0, 1),
-      workstation_ids: [29, 30, 31],
+      workstation_ids: [28, 29, 30],
     },
     {
       id: 4,
       author_id: 3,
-      room_id: 4,
+      room_id: 6,
       description:
         "Arduino IDE при открытии бесконечно показывает загрузку и не даёт создать новый скетч.",
       status: "in_progress",
       priority: "normal",
       ai_summary:
-        "Аудитория 204, PC-08: Arduino IDE зависает на этапе запуска. Вероятно повреждены пользовательские настройки.",
+        "ItGrade, PC-01: Arduino IDE зависает на этапе запуска. Вероятно повреждены пользовательские настройки.",
       ai_advice_shown: false,
       created_at: iso(2, 1),
       updated_at: iso(1, 2),
-      workstation_ids: [44],
+      workstation_ids: [46],
     },
   ];
 
@@ -119,6 +121,12 @@ export function buildSeedDatabase(now = new Date()): MockDatabase {
           isTicketOpen(ticket.status) && ticket.workstation_ids.includes(seed.id),
       )
       .map((ticket) => ticket.priority);
+    const specs = structuredClone(WORKSTATION_SPEC_PROFILES[seed.specs_profile]);
+    // В Конференц-зале и Переговорной нет отдельного преподавательского ПК:
+    // не оставляем и упоминание о нём в паспорте железа.
+    if (seed.room_id === 10 || seed.room_id === 14) {
+      specs.notes = "Конференц-зал, проектор подключён к системе.";
+    }
     return {
       id: seed.id,
       room_id: seed.room_id,
@@ -128,15 +136,15 @@ export function buildSeedDatabase(now = new Date()): MockDatabase {
       status: deriveWorkstationStatus(priorities),
       qr_token: seed.qr_token,
       api_url: seed.api_url,
-      specs: structuredClone(WORKSTATION_SPEC_PROFILES[seed.specs_profile]),
+      specs,
       created_at: iso(60),
       updated_at: iso(0, 0, 1),
     };
   });
 
   return {
-    schema_version: 2,
-    seed_version: 2,
+    schema_version: 3,
+    seed_version: 7,
     created_at: now.toISOString(),
     users: [
       {
@@ -191,23 +199,23 @@ export function buildSeedDatabase(now = new Date()): MockDatabase {
         id: 2,
         author_id: 3,
         room_id: 2,
-        workstation_ids: [13],
+        workstation_ids: [5],
         ai_summary: "Перезапуск Visual Studio с очисткой кэша.",
         created_at: iso(11),
       },
       {
         id: 3,
         author_id: 2,
-        room_id: 3,
-        workstation_ids: [25],
+        room_id: 5,
+        workstation_ids: [28],
         ai_summary: "Проверка кабеля Ethernet и переподключение адаптера.",
         created_at: iso(9),
       },
       {
         id: 4,
         author_id: 3,
-        room_id: 4,
-        workstation_ids: [37],
+        room_id: 6,
+        workstation_ids: [46],
         ai_summary: "Смена источника сигнала на мониторе.",
         created_at: iso(8),
       },

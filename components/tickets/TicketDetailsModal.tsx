@@ -205,8 +205,8 @@ export function TicketDetailsModal({
             <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
               Аудитория
             </h3>
-            <p className="mt-1.5 font-mono text-[24px] font-semibold leading-none tracking-tight text-ink">
-              {ticket.room.number}
+            <p className="mt-1.5 text-[18px] font-semibold leading-tight tracking-tight text-ink">
+              {ticket.room.title}
             </p>
             <p className="mt-1.5 text-[11px] text-muted">{ticket.room.floor} этаж</p>
             <Link

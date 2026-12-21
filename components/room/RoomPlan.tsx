@@ -8,6 +8,8 @@ interface RoomPlanProps {
   workstations: Workstation[];
   selectedIds: number[];
   disabled?: boolean;
+  /** В Конференц-зале и Переговорной нет отдельного преподавательского ПК. */
+  showTeacherDesk?: boolean;
   onToggle: (workstationId: number) => void;
 }
 
@@ -17,7 +19,7 @@ const STATUS_LABEL: Record<WorkstationStatus, string> = {
   broken: "требует внимания",
 };
 
-function PlanBlueprint() {
+function PlanBlueprint({ showTeacherDesk }: { showTeacherDesk: boolean }) {
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full"
@@ -32,52 +34,54 @@ function PlanBlueprint() {
       </defs>
       <rect width="500" height="400" fill="url(#plan-dots)" />
 
-      <g>
-        <rect
-          x="162"
-          y="28"
-          width="176"
-          height="42"
-          rx="14"
-          fill="var(--plan-desk)"
-          stroke="var(--plan-desk-edge)"
-        />
-        <rect
-          x="225"
-          y="12"
-          width="50"
-          height="25"
-          rx="7"
-          fill="var(--plan-monitor)"
-          opacity="0.9"
-        />
-        <rect
-          x="245"
-          y="36"
-          width="10"
-          height="7"
-          rx="2"
-          fill="var(--plan-monitor-edge)"
-        />
-        <path
-          d="M186 49h54M266 49h54"
-          stroke="var(--plan-seat-line)"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <text
-          x="250"
-          y="84"
-          textAnchor="middle"
-          fill="var(--plan-hint)"
-          fontSize="9"
-          fontFamily="var(--font-sans)"
-          fontWeight="700"
-          letterSpacing="2"
-        >
-          ПРЕПОДАВАТЕЛЬ
-        </text>
-      </g>
+      {showTeacherDesk && (
+        <g>
+          <rect
+            x="162"
+            y="22"
+            width="176"
+            height="36"
+            rx="14"
+            fill="var(--plan-desk)"
+            stroke="var(--plan-desk-edge)"
+          />
+          <rect
+            x="225"
+            y="8"
+            width="50"
+            height="22"
+            rx="7"
+            fill="var(--plan-monitor)"
+            opacity="0.9"
+          />
+          <rect
+            x="245"
+            y="28"
+            width="10"
+            height="7"
+            rx="2"
+            fill="var(--plan-monitor-edge)"
+          />
+          <path
+            d="M186 41h54M266 41h54"
+            stroke="var(--plan-seat-line)"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <text
+            x="250"
+            y="66"
+            textAnchor="middle"
+            fill="var(--plan-hint)"
+            fontSize="9"
+            fontFamily="var(--font-sans)"
+            fontWeight="700"
+            letterSpacing="2"
+          >
+            ПРЕПОДАВАТЕЛЬ
+          </text>
+        </g>
+      )}
 
       <g fill="var(--plan-window-bg)" stroke="var(--plan-window-line)">
         <rect x="3" y="116" width="9" height="82" rx="4" />
@@ -111,13 +115,14 @@ export function RoomPlan({
   workstations,
   selectedIds,
   disabled = false,
+  showTeacherDesk = true,
   onToggle,
 }: RoomPlanProps) {
   const selected = new Set(selectedIds);
 
   return (
     <div className="plan-surface">
-      <PlanBlueprint />
+      <PlanBlueprint showTeacherDesk={showTeacherDesk} />
       <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-ink/[0.06] bg-surface/70 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-muted backdrop-blur">
         <Icon name="monitor" size={11} />
         {workstations.length} ПК

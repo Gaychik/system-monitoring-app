@@ -209,7 +209,7 @@ export function AdminExperience({
         `#${ticket.id}`,
         ticket.description,
         ticket.ai_summary ?? "",
-        ticket.room.number,
+        ticket.room.title,
         ticket.author.first_name,
         ticket.author.last_name,
         ticket.author.group_name ?? "",
@@ -271,7 +271,7 @@ export function AdminExperience({
       onTicketUpdated?.(result.ticket);
       toast({
         title: `Заявка №${ticket.id} — ${TICKET_STATUS_META[nextStatus].label}`,
-        description: `Аудитория ${result.ticket.room.number}: ${roomColorLabel(result.room_status_color).toLowerCase()}.`,
+        description: `Аудитория ${result.ticket.room.title}: ${roomColorLabel(result.room_status_color).toLowerCase()}.`,
         tone: nextStatus === "resolved" ? "success" : "info",
       });
     } catch (statusError) {
@@ -516,7 +516,6 @@ export function AdminExperience({
               <option value="all">Все аудитории</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
-                  {room.number} ·{" "}
                   {room.title}
                 </option>
               ))}

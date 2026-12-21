@@ -47,6 +47,18 @@
 `provider`: `telegram` или `max`; поле необязательно, по умолчанию `telegram`.
 Для совместимости `tg` нормализуется в `telegram`.
 
+Повторная отправка кода (кнопка «Отправить код повторно» на экране ожидания):
+
+```json
+{ "provider": "telegram", "replace_token": "<предыдущий auth_token>" }
+```
+
+- Старый `pending`-токен и его 6-значный код инвалидируются; polling по старому
+  токену вернёт `TOKEN_INVALID`.
+- Антиспам: новый код по тому же `replace_token` можно запросить не чаще раза
+  в 30 секунд, иначе `429 RATE_LIMITED` с `retry-after` в тексте ошибки.
+- Ответ такой же, как при первом `/api/auth/init`.
+
 Ответ:
 
 ```json
@@ -220,6 +232,36 @@ Polling из браузера. В качестве `token` использует�
   сохраняется как `null`.
 - Ответ — обновлённый `user`.
 
+### `DELETE /api/users/me`
+
+Удаление **только своего** профиля; ID пользователя в URL не принимается,
+поэтому удалить чужой профиль через этот эндпоинт нельзя. Доступно всем ролям,
+включая `admin`. Требует сессию.
+
+Каскадно удаляются:
+
+- заявки пользователя (`tickets`) и их вложения (`attachments`), файлы на
+  диске/в `.data/uploads`;
+- связи `ticket_workstations` (в мок-БД — `workstation_ids` внутри заявки);
+- `prevented_tickets` и статистика, привязанная к пользователю;
+- `auth_tokens` пользователя.
+
+Ограничение: **нельзя удалить последнего администратора** — вернётся
+`409 CONFLICT` с сообщением. После успеха cookie сессии очищается.
+
+```json
+{
+  "success": true,
+  "data": {
+    "user_id": 42,
+    "deleted_tickets": 2,
+    "deleted_attachments": ["/uploads/tickets/..."],
+    "deleted_prevented": 1,
+    "deleted_auth_tokens": 3
+  }
+}
+```
+
 ## Карта и ПК
 
 ### `GET /api/rooms`
@@ -233,25 +275,27 @@ Polling из браузера. В качестве `token` использует�
     "rooms": [
       {
         "id": 1,
-        "number": "201",
-        "title": "Информатика",
-        "floor": 2,
+        "number": "1",
+        "title": "Учебка",
+        "floor": 3,
         "icon": "code",
         "specs_profile": "informatics",
-        "svg_coords": { "x": 3, "y": 5, "w": 43, "h": 35 },
+        "brand_color_1": "#f2f2ef",
+        "brand_color_2": null,
+        "svg_coords": { "x": 88.5, "y": 59, "w": 8, "h": 29 },
         "yellow_threshold": null,
         "red_threshold": null,
         "status_color": "green",
         "open_tickets_count": 0,
         "affected_workstations_count": 0,
-        "total_workstations": 12
+        "total_workstations": 4
       }
     ],
     "meta": {
-      "total": 4,
-      "green": 1,
+      "total": 16,
+      "green": 12,
       "yellow": 2,
-      "red": 1,
+      "red": 2,
       "open_tickets": 3
     }
   }
@@ -279,28 +323,30 @@ Polling из браузера. В качестве `token` использует�
   "success": true,
   "data": {
     "id": 3,
-    "number": "203",
-    "title": "Сети и системы",
-    "floor": 2,
+    "number": "3",
+    "title": "Учебная часть",
+    "floor": 3,
     "icon": "network",
-    "specs_profile": "networks",
-    "svg_coords": { "x": 3, "y": 56, "w": 43, "h": 38 },
+    "specs_profile": "informatics",
+    "brand_color_1": "#f2f2ef",
+    "brand_color_2": null,
+    "svg_coords": { "x": 79, "y": 43, "w": 9.5, "h": 45 },
     "yellow_threshold": null,
     "red_threshold": null,
     "status_color": "red",
     "open_tickets_count": 1,
-    "affected_workstations_count": 3,
-    "total_workstations": 12,
+    "affected_workstations_count": 1,
+    "total_workstations": 2,
     "workstations": [
       {
-        "id": 29,
+        "id": 8,
         "room_id": 3,
-        "label": "PC-05",
-        "pos_x": 15,
-        "pos_y": 35,
+        "label": "PC-01",
+        "pos_x": 25,
+        "pos_y": 54,
         "status": "broken",
-        "qr_token": "fdc51e8d5da19eb4",
-        "api_url": "http://192.168.10.35:9100",
+        "qr_token": "…",
+        "api_url": "http://pc-8.academy.local:9100",
         "specs": {
           "os": "Windows 10 Pro 22H2",
           "cpu": "AMD Ryzen 5 5600",
@@ -327,8 +373,8 @@ Polling из браузера. В качестве `token` использует�
 {
   "success": true,
   "data": {
-    "workstation": { "id": 13, "label": "PC-01", "room_id": 2, "qr_token": "a9e724d2b1fc1aa1" },
-    "room": { "id": 2, "number": "202", "floor": 2, "status_color": "yellow" }
+    "workstation": { "id": 13, "label": "PC-01", "room_id": 2, "qr_token": "…" },
+    "room": { "id": 2, "number": "2", "floor": 3, "title": "Приёмная", "status_color": "yellow" }
   }
 }
 ```
@@ -395,7 +441,7 @@ QR-код на мониторе может содержать:
     "Выберите источник сигнала на мониторе."
   ],
   "formatted_ticket": {
-    "summary": "Аудитория 203, ПК PC-05, PC-06: нет изображения, системный блок работает.",
+    "summary": "Учебка, ПК PC-04: нет изображения, системный блок работает.",
     "priority": "normal"
   }
 }
@@ -437,7 +483,7 @@ QR-код на мониторе может содержать:
         "description": "Не включается монитор",
         "status": "new",
         "priority": "critical",
-        "ai_summary": "Аудитория 201, ПК PC-04: ...",
+        "ai_summary": "Учебка, ПК PC-04: ...",
         "ai_advice_shown": false,
         "created_at": "2026-12-14T19:27:00.000Z",
         "updated_at": "2026-12-14T19:27:00.000Z",
@@ -449,13 +495,13 @@ QR-код на мониторе может содержать:
           "group_name": "ИС-21",
           "username": "demo_user"
         },
-        "room": { "id": 1, "number": "201", "floor": 2 },
+        "room": { "id": 1, "number": "1", "title": "Учебка", "floor": 3 },
         "workstations": [
           {
             "id": 4,
             "label": "PC-04",
-            "pos_x": 85,
-            "pos_y": 35,
+            "pos_x": 90,
+            "pos_y": 68,
             "status": "broken",
             "api_url": "http://192.168.10.14:9100"
           }
@@ -517,7 +563,7 @@ curl -X POST http://localhost:3000/api/tickets \
   -F 'workstation_ids=[4]' \
   -F description='Не включается монитор' \
   -F priority=normal \
-  -F ai_summary='Аудитория 201, PC-04: монитор не включается.' \
+  -F ai_summary='Учебка, PC-04: монитор не включается.' \
   -F ai_advice_shown=false \
   -F photos=@photo.jpg \
   -F video=@problem.mp4
@@ -669,21 +715,26 @@ curl -X POST http://localhost:3000/api/tickets \
 
 ```json
 {
-  "number": "205",
+  "number": "17",
   "title": "Лаборатория",
-  "floor": 2,
+  "floor": 3,
   "icon": "code",
   "specs_profile": "informatics",
-  "svg_coords": { "x": 3, "y": 5, "w": 43, "h": 35 },
+  "brand_color_1": "#e6e1d8",
+  "brand_color_2": "#cfc9bd",
+  "svg_coords": { "x": 3, "y": 5, "w": 12, "h": 20 },
   "yellow_threshold": null,
   "red_threshold": null
 }
 ```
 
-`PATCH /api/admin/rooms/:id` — частичное редактирование (можно передать любое
-подмножество полей). `DELETE /api/admin/rooms/:id` — удаление. Аудиторию с
-заявками/статистикой удалить нельзя (`409 CONFLICT`); ПК без истории удаляются
-вместе с ней. Номер аудитории уникален.
+`brand_color_1` / `brand_color_2` — цвета `#RRGGBB`; `brand_color_2: null` даёт
+сплошную заливку. Если поля не переданы при создании, применяются нейтральные
+цвета по умолчанию. `PATCH /api/admin/rooms/:id` — частичное редактирование
+(можно передать любое подмножество полей). `DELETE /api/admin/rooms/:id` —
+удаление. Аудиторию с заявками/статистикой удалить нельзя (`409 CONFLICT`);
+ПК без истории удаляются вместе с ней. Номер аудитории уникален; на карте
+показывается `title`, а `number` (1–16 в сиде) — внутренний идентификатор.
 
 ### Компьютеры
 
@@ -705,6 +756,21 @@ curl -X POST http://localhost:3000/api/tickets \
 удаление. ПК с заявками/статистикой удалить нельзя (`409 CONFLICT`).
 `api_url` принимает `http(s)://...`, IP или `host:port`; `null`/пусто — сброс.
 Статус `warning`/`broken` сразу влияет на цвет аудитории.
+
+`PATCH /api/admin/workstations/positions` — пакетное сохранение расстановки и
+подписей ПК из режима drag’n’drop:
+
+```json
+{
+  "updates": [
+    { "id": 12, "pos_x": 35.5, "pos_y": 60, "label": "ПК у окна" }
+  ]
+}
+```
+
+`pos_x`/`pos_y` — проценты (0–100), `label` — до 40 символов. В одном запросе
+до 500 ПК; все изменения применяются атомарно. Ответ — `{ workstations: [...] }`.
+Одиночный `PATCH /api/admin/workstations/:id` продолжает работать.
 
 ### Пользователи
 

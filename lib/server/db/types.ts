@@ -43,6 +43,8 @@ export interface StoredRoom {
   floor: number;
   icon: RoomIcon;
   specs_profile: SpecsProfileId;
+  brand_color_1: string;
+  brand_color_2: string | null;
   svg_coords: SvgCoords;
   yellow_threshold: number | null;
   red_threshold: number | null;

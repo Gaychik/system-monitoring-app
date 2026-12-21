@@ -58,8 +58,8 @@ export function TicketCard({ ticket, onOpen, footer, className }: TicketCardProp
         </span>
 
         <span className="mt-3.5 flex items-start gap-3.5">
-          <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-paper font-mono text-[15px] font-semibold tracking-tight text-ink-soft">
-            {ticket.room.number}
+          <span className="flex max-w-[130px] shrink-0 items-center justify-center rounded-lg border border-line bg-paper px-2 py-1.5 text-center text-[11px] font-semibold leading-tight text-ink-soft">
+            {ticket.room.title}
           </span>
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 text-[14px] font-bold leading-6 text-ink transition-colors group-hover:text-brand">

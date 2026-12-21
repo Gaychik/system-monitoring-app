@@ -17,6 +17,8 @@ import { repository } from "@/lib/server/db";
 import { toSessionUser } from "@/lib/domain/user";
 
 export const AUTH_TOKEN_TTL_SECONDS = 5 * 60;
+/** Минимальный интервал между повторными запросами кода (антиспам). */
+export const AUTH_RESEND_COOLDOWN_SECONDS = 30;
 /** Сколько времени после истечения токена ещё можно забрать сессию по уже подтверждённому входу. */
 export const AUTH_CONFIRMED_SESSION_GRACE_SECONDS = 5 * 60;
 
@@ -49,12 +51,58 @@ export function isAdminMessenger(provider: Provider, messengerId: string): boole
   return adminMessengerIds(provider).has(messengerId);
 }
 
-export async function initAuth(providerInput: unknown): Promise<AuthInitData> {
+export interface InitAuthOptions {
+  /** Токен, который заменяется при повторной отправке кода. */
+  replaceToken?: unknown;
+}
+
+export async function initAuth(
+  providerInput: unknown,
+  options: InitAuthOptions = {},
+): Promise<AuthInitData> {
   const provider = parseProvider(providerInput);
   if (!provider) {
     throw badRequest("Укажите provider: telegram или max.");
   }
   const now = new Date();
+
+  let replaceToken: string | null = null;
+  if (options.replaceToken !== undefined && options.replaceToken !== null) {
+    if (typeof options.replaceToken !== "string") {
+      throw badRequest("replace_token должен быть строкой.");
+    }
+    replaceToken = options.replaceToken.trim() || null;
+    if (replaceToken && replaceToken.length > 100) {
+      throw badRequest("Некорректный replace_token.");
+    }
+  }
+  if (replaceToken) {
+    const previous = await repository.getAuthTokenByToken(replaceToken);
+    if (previous) {
+      if (previous.provider !== provider) {
+        throw new ApiError(
+          400,
+          "PROVIDER_MISMATCH",
+          "Токен выдан для другого мессенджера.",
+        );
+      }
+      if (previous.status === "pending") {
+        const ageMs = now.getTime() - new Date(previous.created_at).getTime();
+        const cooldownMs = AUTH_RESEND_COOLDOWN_SECONDS * 1000;
+        if (ageMs < cooldownMs) {
+          const retryAfterSeconds = Math.max(1, Math.ceil((cooldownMs - ageMs) / 1000));
+          throw new ApiError(
+            429,
+            "RATE_LIMITED",
+            `Новый код можно отправить через ${retryAfterSeconds} с.`,
+          );
+        }
+      }
+      // Старый код/токен перестаёт работать в polling и при подтверждении ботом.
+      await repository.invalidateAuthToken(replaceToken);
+    }
+  }
+
   const expiresAt = new Date(now.getTime() + AUTH_TOKEN_TTL_SECONDS * 1000);
   const token = randomUUID();
   const created = await repository.createAuthToken({

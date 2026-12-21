@@ -38,6 +38,9 @@ interface RoomFormState {
   floor: string;
   icon: RoomIcon;
   specs_profile: SpecsProfileId;
+  brand_color_1: string;
+  brand_color_2: string;
+  has_second_color: boolean;
   x: string;
   y: string;
   w: string;
@@ -51,13 +54,16 @@ function formFor(room: RoomSummary | null): RoomFormState {
     return {
       number: "",
       title: "",
-      floor: "2",
+      floor: "3",
       icon: "code",
       specs_profile: "informatics",
+      brand_color_1: "#e6e1d8",
+      brand_color_2: "#cfc9bd",
+      has_second_color: true,
       x: "3",
       y: "5",
-      w: "43",
-      h: "35",
+      w: "12",
+      h: "20",
       yellow_threshold: "",
       red_threshold: "",
     };
@@ -68,6 +74,9 @@ function formFor(room: RoomSummary | null): RoomFormState {
     floor: String(room.floor),
     icon: room.icon,
     specs_profile: room.specs_profile,
+    brand_color_1: room.brand_color_1,
+    brand_color_2: room.brand_color_2 ?? room.brand_color_1,
+    has_second_color: room.brand_color_2 !== null,
     x: String(room.svg_coords.x),
     y: String(room.svg_coords.y),
     w: String(room.svg_coords.w),
@@ -110,6 +119,8 @@ function RoomEditorModal({
       floor: Number(form.floor),
       icon: form.icon,
       specs_profile: form.specs_profile,
+      brand_color_1: form.brand_color_1,
+      brand_color_2: form.has_second_color ? form.brand_color_2 : null,
       svg_coords: {
         x: Number(form.x),
         y: Number(form.y),
@@ -168,7 +179,7 @@ function RoomEditorModal({
               id="room-editor-title"
               className="mt-1.5 font-display text-[26px] font-bold leading-tight text-ink"
             >
-              {room ? `Редактировать ${room.number}` : "Новая аудитория"}
+              {room ? `Редактировать «${room.title}»` : "Новая аудитория"}
             </h2>
           </div>
           <button
@@ -185,7 +196,7 @@ function RoomEditorModal({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="room-number" className="field-label">
-              Номер
+              Внутренний номер
             </label>
             <input
               id="room-number"
@@ -193,9 +204,12 @@ function RoomEditorModal({
               onChange={(event) => update("number", event.target.value)}
               maxLength={20}
               className="field-input"
-              placeholder="201"
+              placeholder="1"
               required
             />
+            <p className="mt-1 text-[11px] text-muted">
+              Для сопоставления с планом; на карте показывается название.
+            </p>
           </div>
           <div>
             <label htmlFor="room-floor" className="field-label">
@@ -222,7 +236,7 @@ function RoomEditorModal({
               onChange={(event) => update("title", event.target.value)}
               maxLength={100}
               className="field-input"
-              placeholder="Информатика"
+              placeholder="Название аудитории"
               required
             />
           </div>
@@ -261,6 +275,58 @@ function RoomEditorModal({
                 </option>
               ))}
             </select>
+          </div>
+          <div className="sm:col-span-2">
+            <p className="field-label">Фирменные цвета плашки аудитории</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex items-center gap-3 rounded-lg border border-line bg-cream/60 px-3 py-2.5">
+                <input
+                  type="color"
+                  value={form.brand_color_1}
+                  onChange={(event) => update("brand_color_1", event.target.value)}
+                  className="h-9 w-12 cursor-pointer rounded border border-line bg-transparent"
+                  aria-label="Основной цвет аудитории"
+                />
+                <span className="min-w-0">
+                  <span className="block text-[12px] font-semibold text-ink">
+                    Цвет 1
+                  </span>
+                  <span className="block font-mono text-[11px] text-muted">
+                    {form.brand_color_1}
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-center gap-3 rounded-lg border border-line bg-cream/60 px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  checked={form.has_second_color}
+                  onChange={(event) =>
+                    update("has_second_color", event.target.checked)
+                  }
+                  className="size-4 accent-[var(--color-brand-solid)]"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12px] font-semibold text-ink">
+                    Градиент (второй цвет)
+                  </span>
+                  <span className="block font-mono text-[11px] text-muted">
+                    {form.has_second_color ? form.brand_color_2 : "сплошная заливка"}
+                  </span>
+                </span>
+                <input
+                  type="color"
+                  value={form.brand_color_2}
+                  onChange={(event) => update("brand_color_2", event.target.value)}
+                  disabled={!form.has_second_color}
+                  className="h-9 w-12 cursor-pointer rounded border border-line bg-transparent disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="Второй цвет аудитории"
+                />
+              </label>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-5 text-muted">
+              Это фирменный цвет аудитории, а не статус. Статус (зелёный /
+              жёлтый / красный) показывается отдельной точкой и рамкой.
+            </p>
           </div>
         </div>
 
@@ -388,7 +454,7 @@ export function RoomsManager() {
     setDeleting(true);
     try {
       await apiRequest(`/api/admin/rooms/${deleteTarget.id}`, { method: "DELETE" });
-      toast({ title: `Аудитория ${deleteTarget.number} удалена`, tone: "success" });
+      toast({ title: `Аудитория ${deleteTarget.title} удалена`, tone: "success" });
       setDeleteTarget(null);
       await load();
     } catch (deleteError) {
@@ -429,8 +495,8 @@ export function RoomsManager() {
             Схема и аудитории
           </h2>
           <p className="mt-1.5 max-w-[600px] text-[13px] leading-5 text-muted">
-            Номер, этаж, координаты, иконка и индивидуальные пороги цвета. Изменения
-            сразу видны на карте.
+            Название, фирменные цвета, этаж, координаты, иконка и индивидуальные
+            пороги цвета. Изменения сразу видны на карте.
           </p>
         </div>
         <button
@@ -473,15 +539,12 @@ export function RoomsManager() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span
-                    className={cn(
-                      "flex size-11 shrink-0 items-center justify-center rounded-lg font-mono text-[15px] font-semibold",
-                      room.status_color === "green" && "bg-green-soft text-green",
-                      room.status_color === "yellow" && "bg-amber-soft text-amber",
-                      room.status_color === "red" && "bg-red-soft text-red",
-                    )}
-                  >
-                    {room.number}
-                  </span>
+                    className="block size-11 shrink-0 rounded-lg border border-line"
+                    style={{
+                      background: `linear-gradient(135deg, ${room.brand_color_1}, ${room.brand_color_2 ?? room.brand_color_1})`,
+                    }}
+                    aria-hidden="true"
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-semibold text-ink">
                       {room.title}
@@ -496,7 +559,7 @@ export function RoomsManager() {
                     type="button"
                     onClick={() => setEditor(room)}
                     className="icon-button"
-                    aria-label={`Редактировать аудиторию ${room.number}`}
+                    aria-label={`Редактировать аудиторию ${room.title}`}
                     title="Редактировать"
                   >
                     <Icon name="edit" size={16} />
@@ -505,7 +568,7 @@ export function RoomsManager() {
                     type="button"
                     onClick={() => setDeleteTarget(room)}
                     className="icon-button text-red hover:bg-red-soft"
-                    aria-label={`Удалить аудиторию ${room.number}`}
+                    aria-label={`Удалить аудиторию ${room.title}`}
                     title="Удалить"
                   >
                     <Icon name="trash" size={16} />
@@ -564,7 +627,7 @@ export function RoomsManager() {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title={`Удалить аудиторию ${deleteTarget?.number ?? ""}?`}
+        title={`Удалить аудиторию ${deleteTarget?.title ?? ""}?`}
         description="Аудитория будет удалена вместе со всеми ПК, у которых нет заявок. Если есть история заявок, удаление будет отклонено."
         confirmLabel="Удалить"
         busy={deleting}

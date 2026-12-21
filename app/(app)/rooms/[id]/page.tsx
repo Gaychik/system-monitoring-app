@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
   const { id } = await params;
   const layout = findLayout(Number(id));
   return {
-    title: layout ? `Аудитория ${layout.number}` : "Аудитория",
+    title: layout ? layout.title : "Аудитория",
     description: layout
       ? `${layout.title}: выберите компьютеры и сообщите о неисправности.`
       : "Выберите компьютеры и сообщите о неисправности.",

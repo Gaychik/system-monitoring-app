@@ -36,10 +36,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ### Архитектура
 
 - Данные идут через интерфейс `Repository` (`lib/server/db/repository.ts`).
-  Сейчас подключена файловая мок-реализация с демо-данными (4 аудитории,
-  48 ПК, стартовые заявки). В мок-БД теперь хранятся и комнаты, и ПК, и
-  `SystemSettings`; `config/floorplan.ts` и `config/workstations.ts` — только
-  сид. Замена на PostgreSQL — новая реализация интерфейса.
+  Сейчас подключена файловая мок-реализация с демо-данными (3-й этаж:
+  16 аудиторий, 211 ПК, стартовые заявки). В мок-БД теперь хранятся и комнаты,
+  и ПК, и `SystemSettings`; `config/floorplan.ts` и `config/workstations.ts` —
+  только сид (схема 3-го этажа: два коридора, туалеты, вход/выход, лестницы).
+  Замена на PostgreSQL — новая реализация интерфейса.
 - Контракты API — в `docs/API.md`, интеграция с PostgreSQL/ботами/Qwen — в
   `docs/INTEGRATION.md`.
 - Вход: mock-бот для локальной разработки, `auth_token` на 5 минут, 6-значный
@@ -58,6 +59,15 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   «Статистика». CRUD-API — `app/api/admin/**`, проверка `requireAdmin` на
   каждом маршруте. `PATCH /api/admin/settings` меняет пороги цветов,
   `ai_analysis_enabled` и `map_refresh_seconds`. У ПК есть `api_url`.
+- Админ перетаскивает ПК в режиме «Расстановка ПК»
+  (`components/admin/WorkstationPlanEditor.tsx`); позиции и подписи
+  сохраняются batch-запросом `PATCH /api/admin/workstations/positions`.
+  Обычные пользователи видят расстановку без перетаскивания.
+- Повторная отправка кода входа: `POST /api/auth/init` с `replace_token`
+  инвалидирует старый токен; антиспам — 30 секунд (`AUTH_RESEND_COOLDOWN_SECONDS`).
+- Удаление профиля: `DELETE /api/users/me` каскадно удаляет заявки, вложения
+  (включая файлы), prevented-записи и auth_tokens, очищает cookie. Последний
+  администратор удалиться не может (409). UI — в `ProfileExperience.tsx`.
 - Удаление заявки — `DELETE /api/tickets/:id` (только админ), с очисткой
   вложений. `TicketDetailsModal` показывает быстрые ссылки в аудиторию/ПК.
 - Карта и схема класса — SVG и конфиги `config/floorplan.ts`,

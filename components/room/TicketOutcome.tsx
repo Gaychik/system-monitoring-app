@@ -37,8 +37,8 @@ export function TicketSuccessPanel({ result, onNew }: TicketSuccessPanelProps) {
             <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
               Аудитория
             </p>
-            <p className="mt-1.5 font-mono text-[20px] font-semibold tracking-tight text-ink">
-              {ticket.room.number}
+            <p className="mt-1.5 text-[15px] font-semibold leading-tight tracking-tight text-ink">
+              {ticket.room.title}
             </p>
           </div>
           <div className="rounded-2xl border border-line bg-surface p-3.5">

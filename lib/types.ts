@@ -82,11 +82,15 @@ export interface Workstation {
 
 export interface RoomSummary {
   id: number;
+  /** Внутренний номер (1–16) для сопоставления; в интерфейсе показывается title. */
   number: string;
   title: string;
   floor: number;
   icon: RoomIcon;
   specs_profile: SpecsProfileId;
+  /** Фирменные цвета плашки аудитории (не связаны со статусом). */
+  brand_color_1: string;
+  brand_color_2: string | null;
   svg_coords: SvgCoords;
   /** Индивидуальные пороги цвета; null — используются глобальные настройки. */
   yellow_threshold: number | null;
@@ -120,6 +124,8 @@ export interface RoomInput {
   floor: number;
   icon: RoomIcon;
   specs_profile: SpecsProfileId;
+  brand_color_1: string;
+  brand_color_2: string | null;
   svg_coords: SvgCoords;
   yellow_threshold: number | null;
   red_threshold: number | null;
@@ -140,6 +146,22 @@ export interface WorkstationUpdateInput {
   pos_y?: number;
   status?: WorkstationStatus;
   api_url?: string | null;
+}
+
+/** Пакетное сохранение расстановки и подписей ПК из режима drag’n’drop. */
+export interface WorkstationLayoutUpdate {
+  id: number;
+  label?: string;
+  pos_x?: number;
+  pos_y?: number;
+}
+
+export interface UserDeleteResult {
+  user_id: number;
+  deleted_tickets: number;
+  deleted_attachments: string[];
+  deleted_prevented: number;
+  deleted_auth_tokens: number;
 }
 
 export interface TicketAuthor {
@@ -184,6 +206,7 @@ export interface Ticket {
   room: {
     id: number;
     number: string;
+    title: string;
     floor: number;
   };
   workstations: TicketWorkstation[];

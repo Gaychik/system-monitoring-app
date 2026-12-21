@@ -9,7 +9,11 @@ import { TicketDetailsModal } from "@/components/tickets/TicketDetailsModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
 import { ProviderMark } from "@/components/ui/ProviderMark";
+import { Spinner } from "@/components/ui/Spinner";
+import { useToast } from "@/components/ui/Toast";
+import { apiRequest } from "@/lib/client/api";
 import { roleLabel } from "@/lib/domain/user";
 import type { Provider, SessionUser, Ticket, TicketStats } from "@/lib/types";
 import { cn, formatDateTime, plural } from "@/lib/utils";
@@ -97,8 +101,33 @@ function StatTile({
 
 export function ProfileExperience({ user, tickets, meta }: ProfileExperienceProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const deleteProfile = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiRequest("/api/users/me", { method: "DELETE" });
+      toast({ title: "Профиль удалён", tone: "success" });
+      setDeleteOpen(false);
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error
+          ? error.message
+          : "Не удалось удалить профиль. Попробуйте ещё раз.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const activeCount = meta.new + meta.in_progress;
   const counts: Record<HistoryFilter, number> = {
@@ -281,6 +310,40 @@ export function ProfileExperience({ user, tickets, meta }: ProfileExperienceProp
         </aside>
       </div>
 
+      <section
+        className="panel mt-5 border-red/20 p-5 sm:p-6"
+        aria-label="Удаление профиля"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-[620px]">
+            <p className="eyebrow text-red">
+              <Icon name="alertTriangle" size={14} />
+              Опасная зона
+            </p>
+            <h2 className="mt-1.5 font-display text-[22px] font-bold leading-tight text-ink">
+              Удаление профиля
+            </h2>
+            <p className="mt-1.5 text-[12px] leading-5 text-muted">
+              Профиль и все ваши заявки будут удалены без возможности
+              восстановления.
+              {user.role === "admin" &&
+                " После удаления вы потеряете доступ к админ-панели. Если вы последний администратор, удаление будет запрещено."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError(null);
+              setDeleteOpen(true);
+            }}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-red/30 bg-red-soft px-4 text-[13px] font-semibold text-red transition hover:border-red/50 hover:bg-red/10"
+          >
+            <Icon name="trash" size={16} />
+            Удалить профиль
+          </button>
+        </div>
+      </section>
+
       <section className="mt-10" aria-labelledby="profile-history-title">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -396,6 +459,69 @@ export function ProfileExperience({ user, tickets, meta }: ProfileExperienceProp
         ticket={selectedTicket}
         onClose={() => setSelectedTicketId(null)}
       />
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          if (!deleting) setDeleteOpen(false);
+        }}
+        labelledBy="delete-profile-title"
+        className="max-w-[480px]"
+      >
+        <div className="p-5 sm:p-6">
+          <span className="flex size-12 items-center justify-center rounded-full border border-red/25 bg-red-soft text-red">
+            <Icon name="alertTriangle" size={22} />
+          </span>
+          <h2
+            id="delete-profile-title"
+            className="mt-4 font-display text-[26px] font-bold leading-tight text-ink"
+          >
+            Удалить профиль?
+          </h2>
+          <p className="mt-2 text-[13px] leading-6 text-muted">
+            Профиль и все ваши заявки будут удалены без возможности
+            восстановления.
+          </p>
+          <ul className="mt-3 space-y-1.5 text-[12px] leading-5 text-muted">
+            <li>• заявки и все прикреплённые к ним фото и видео;</li>
+            <li>• история предотвращённых заявок и статистика по вам;</li>
+            <li>• привязанные коды подтверждения входа.</li>
+          </ul>
+          {user.role === "admin" && (
+            <div className="mt-4 rounded-lg border border-amber/30 bg-amber-soft px-3.5 py-3 text-[12px] leading-5 text-amber">
+              Вы администратор: после удаления потеряете доступ к админ-панели.
+              Если вы последний администратор, удаление будет запрещено.
+            </div>
+          )}
+          {deleteError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-red/25 bg-red-soft px-3.5 py-3 text-[12px] leading-5 text-red"
+            >
+              {deleteError}
+            </p>
+          )}
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleting}
+              className="btn-outline"
+            >
+              Отмена
+            </button>
+            <button
+              type="button"
+              onClick={() => void deleteProfile()}
+              disabled={deleting}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-red px-4 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {deleting && <Spinner size={15} />}
+              Удалить навсегда
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

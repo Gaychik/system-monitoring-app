@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { WorkstationPlanEditor } from "@/components/admin/WorkstationPlanEditor";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -142,7 +143,7 @@ function StationEditorModal({
           <div>
             <p className="eyebrow">
               <Icon name="monitor" size={13} />
-              Аудитория {roomNumber}
+              {roomNumber}
             </p>
             <h2
               id="station-editor-title"
@@ -371,8 +372,9 @@ export function WorkstationsManager() {
             Рабочие места
           </h2>
           <p className="mt-1.5 max-w-[600px] text-[13px] leading-5 text-muted">
-            Метка, координаты, статус и API-адрес каждого ПК. Изменения сразу
-            применяются на схеме аудитории.
+            Расстановка ПК перетаскиванием, подписи, координаты, статус и
+            API-адрес каждого ПК. Изменения сразу применяются на схеме
+            аудитории.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -391,7 +393,7 @@ export function WorkstationsManager() {
             {rooms.length === 0 && <option value="">Нет аудиторий</option>}
             {rooms.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.number} · {item.title}
+                {item.title}
               </option>
             ))}
           </select>
@@ -406,6 +408,14 @@ export function WorkstationsManager() {
           </button>
         </div>
       </div>
+
+      {selectedRoomId !== null && room && !loadingRoom && (
+        <WorkstationPlanEditor
+          key={`${room.id}:${room.workstations.length}`}
+          room={room}
+          onSaved={refresh}
+        />
+      )}
 
       {loadingRooms ? (
         <div className="panel mt-5 p-5">
@@ -429,7 +439,7 @@ export function WorkstationsManager() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div>
               <p className="text-[13px] font-semibold text-ink">
-                {selectedRoom ? `${selectedRoom.number} · ${selectedRoom.title}` : "Аудитория"}
+                {selectedRoom ? selectedRoom.title : "Аудитория"}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">
                 {stations.length} компьютеров
@@ -518,7 +528,7 @@ export function WorkstationsManager() {
       {editor !== null && selectedRoomId !== null && selectedRoom && (
         <StationEditorModal
           roomId={selectedRoomId}
-          roomNumber={selectedRoom.number}
+          roomNumber={selectedRoom.title}
           station={editor === "new" ? null : editor}
           onClose={() => setEditor(null)}
           onSaved={() => void refresh()}

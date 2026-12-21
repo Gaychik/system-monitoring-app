@@ -1,9 +1,10 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { toSessionUser } from "@/lib/domain/user";
 import { badRequest, forbidden } from "@/lib/server/errors";
 import { handleRouteError, ok, readJsonObject } from "@/lib/server/http";
 import { repository } from "@/lib/server/db";
-import { requireUser } from "@/lib/server/session";
+import { clearSessionCookie, requireUser } from "@/lib/server/session";
+import { removeUploadUrls } from "@/lib/server/uploads";
 
 export const runtime = "nodejs";
 
@@ -48,6 +49,30 @@ export async function PATCH(request: NextRequest) {
       group_name: groupName,
     });
     return ok(toSessionUser(updated));
+  } catch (error) {
+    return handleRouteError(error);
+  }
+}
+
+/**
+ * Удаление только собственного профиля (ID не передаётся в URL).
+ * Каскадно удаляет заявки, вложения, prevented-записи и auth_tokens.
+ * Последний администратор не может удалиться — вернётся 409 CONFLICT.
+ */
+export async function DELETE(request: NextRequest) {
+  try {
+    const user = await requireUser(request);
+    const result = await repository.deleteUser(user.id);
+    await removeUploadUrls(result.deleted_attachments);
+    const response = NextResponse.json(
+      { success: true, data: result },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
+    clearSessionCookie(response);
+    return response;
   } catch (error) {
     return handleRouteError(error);
   }

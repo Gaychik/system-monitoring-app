@@ -7,7 +7,9 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   try {
     const body = await readJsonObject(request);
-    const data = await initAuth(body.provider ?? "telegram");
+    const data = await initAuth(body.provider ?? "telegram", {
+      replaceToken: body.replace_token,
+    });
     return ok(data, 200, { "Cache-Control": "no-store" });
   } catch (error) {
     return handleRouteError(error);

@@ -16,7 +16,7 @@ import { cn, plural } from "@/lib/utils";
 
 function MapSkeleton() {
   return (
-    <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="mt-7 animate-fade-up space-y-5">
       <div className="panel p-3 sm:p-5">
         <div className="flex items-center justify-between px-2 pb-4 pt-2">
           <div>
@@ -25,14 +25,16 @@ function MapSkeleton() {
           </div>
           <div className="skeleton size-10 rounded-xl" />
         </div>
-        <div className="floorplan-shell relative aspect-[1000/720] overflow-hidden rounded-lg border border-line">
-          <div className="absolute inset-x-[3%] top-[5%] grid h-[35%] grid-cols-2 gap-[8%]">
-            <div className="skeleton h-full rounded-lg" />
-            <div className="skeleton h-full rounded-lg" />
+        <div className="floorplan-shell relative aspect-[1000/420] overflow-hidden rounded-lg border border-line">
+          <div className="absolute inset-x-[3%] top-[5%] grid h-[26%] grid-cols-6 gap-[1%]">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="skeleton h-full rounded-lg" />
+            ))}
           </div>
-          <div className="absolute inset-x-[3%] bottom-[6%] grid h-[38%] grid-cols-2 gap-[8%]">
-            <div className="skeleton h-full rounded-lg" />
-            <div className="skeleton h-full rounded-lg" />
+          <div className="absolute inset-x-[3%] bottom-[13%] grid h-[28%] grid-cols-9 gap-[1%]">
+            {Array.from({ length: 9 }, (_, index) => (
+              <div key={index} className="skeleton h-full rounded-lg" />
+            ))}
           </div>
         </div>
         <div className="flex gap-4 px-2 pb-1 pt-4">
@@ -41,12 +43,12 @@ function MapSkeleton() {
           <div className="skeleton h-4 w-24" />
         </div>
       </div>
-      <div className="flex flex-col gap-5">
-        <div className="skeleton h-[260px] rounded-xl" />
+      <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="skeleton h-[260px] self-start rounded-xl" />
         <div className="panel p-5">
           <div className="skeleton h-5 w-32" />
-          <div className="mt-4 space-y-3">
-            {Array.from({ length: 4 }, (_, index) => (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {Array.from({ length: 8 }, (_, index) => (
               <div key={index} className="flex items-center gap-3">
                 <div className="skeleton size-11 rounded-xl" />
                 <div className="flex-1">
@@ -141,6 +143,7 @@ export function MapExperience() {
         title: configFloor.title,
         subtitle: configFloor.subtitle,
         aspect_ratio: configFloor.aspect_ratio,
+        zones: configFloor.zones,
         rooms: [] as RoomSummary[],
       }));
     }
@@ -151,7 +154,8 @@ export function MapExperience() {
         number,
         title: configFloor?.title ?? `${number} этаж`,
         subtitle: configFloor?.subtitle ?? "Учебный этаж",
-        aspect_ratio: configFloor?.aspect_ratio ?? "1000 / 720",
+        aspect_ratio: configFloor?.aspect_ratio ?? "1000 / 640",
+        zones: configFloor?.zones ?? [],
         rooms: rooms
           .filter((room) => room.floor === number)
           .sort((a, b) => a.number.localeCompare(b.number, "ru")),
@@ -218,7 +222,7 @@ export function MapExperience() {
           />
         </div>
       ) : (
-        <div className="mt-7 grid animate-fade-up gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="mt-7 animate-fade-up space-y-5">
           <section className="panel min-w-0 p-3 sm:p-5" aria-label="Схема этажа">
             <div className="flex flex-wrap items-start justify-between gap-3 px-1.5 pb-4 pt-1.5 sm:px-2">
               <div>
@@ -271,6 +275,7 @@ export function MapExperience() {
               <FloorPlan
                 aspectRatio={floor.aspect_ratio}
                 rooms={floor.rooms}
+                zones={floor.zones}
                 onRoomClick={(roomId) => router.push(`/rooms/${roomId}`)}
               />
             )}
@@ -298,8 +303,8 @@ export function MapExperience() {
             </div>
           </section>
 
-          <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[94px] lg:self-start">
-            <div className="panel overflow-hidden">
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="panel self-start overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
                   Статус корпуса
@@ -355,7 +360,7 @@ export function MapExperience() {
               </div>
             </div>
 
-            <div className="panel p-4 sm:p-5">
+            <div className="panel flex flex-col overflow-hidden p-4 sm:p-5 lg:max-h-[560px]">
               <div className="flex items-center justify-between px-1">
                 <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
                   Аудитории
@@ -364,16 +369,20 @@ export function MapExperience() {
                   {orderedRooms.length}
                 </span>
               </div>
-              <div className="mt-2 divide-y divide-ink/[0.05]">
+              <div className="mt-2 min-h-0 flex-1 divide-y divide-ink/[0.05] lg:overflow-y-auto">
                 {orderedRooms.map((room) => (
                   <Link
                     key={room.id}
                     href={`/rooms/${room.id}`}
                   className="group flex items-center gap-3 rounded-lg px-1.5 py-2.5 transition hover:bg-cream"
                   >
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-paper font-mono text-[13px] font-semibold text-ink-soft transition group-hover:border-brand/20 group-hover:bg-brand-soft group-hover:text-brand">
-                      {room.number}
-                    </span>
+                    <span
+                      className="block size-11 shrink-0 rounded-lg border border-line transition group-hover:border-brand/30"
+                      style={{
+                        background: `linear-gradient(135deg, ${room.brand_color_1}, ${room.brand_color_2 ?? room.brand_color_1})`,
+                      }}
+                      aria-hidden="true"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[12px] font-bold text-ink">
                          {room.title}
@@ -401,7 +410,7 @@ export function MapExperience() {
                 ))}
               </div>
             </div>
-          </aside>
+          </div>
         </div>
       )}
 

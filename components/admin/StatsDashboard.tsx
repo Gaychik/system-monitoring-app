@@ -257,10 +257,7 @@ export function StatsDashboard() {
               {stats.by_room.map((room) => (
                 <tr key={room.room_id} className="text-[12px] text-ink-soft">
                   <td className="px-4 py-3">
-                    <span className="font-mono text-[12px] font-semibold text-ink">
-                      {room.number}
-                    </span>{" "}
-                    <span className="text-muted">{room.title}</span>
+                    <span className="font-semibold text-ink">{room.title}</span>
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center gap-1.5">

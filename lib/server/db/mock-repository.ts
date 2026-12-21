@@ -40,9 +40,11 @@ import type {
   TicketStatus,
   TicketStatusUpdate,
   User,
+  UserDeleteResult,
   UserRole,
   Workstation,
   WorkstationCreateInput,
+  WorkstationLayoutUpdate,
   WorkstationSpecs,
   WorkstationStatus,
   WorkstationUpdateInput,
@@ -86,6 +88,8 @@ function buildRoomSummary(db: MockDatabase, room: StoredRoom): RoomSummary {
     floor: room.floor,
     icon: room.icon,
     specs_profile: room.specs_profile,
+    brand_color_1: room.brand_color_1,
+    brand_color_2: room.brand_color_2,
     svg_coords: { ...room.svg_coords },
     yellow_threshold: room.yellow_threshold,
     red_threshold: room.red_threshold,
@@ -162,6 +166,7 @@ function buildTicket(db: MockDatabase, stored: StoredTicket): Ticket {
     room: {
       id: stored.room_id,
       number: room?.number ?? String(stored.room_id),
+      title: room?.title ?? `Аудитория ${stored.room_id}`,
       floor: room?.floor ?? 0,
     },
     workstations,
@@ -325,6 +330,12 @@ export class MockRepository implements Repository {
     });
   }
 
+  async invalidateAuthToken(token: string): Promise<void> {
+    return writeDb((db) => {
+      db.auth_tokens = db.auth_tokens.filter((item) => item.token !== token);
+    });
+  }
+
   async getAuthTokenByToken(token: string) {
     return readDb((db) => {
       const record = db.auth_tokens.find((item) => item.token === token);
@@ -465,6 +476,57 @@ export class MockRepository implements Repository {
     });
   }
 
+  async deleteUser(userId: number): Promise<UserDeleteResult> {
+    return writeDb((db) => {
+      const user = db.users.find((item) => item.id === userId);
+      if (!user) throw new ApiError(404, "NOT_FOUND", "Пользователь не найден.");
+      if (user.role === "admin") {
+        const admins = db.users.filter((item) => item.role === "admin").length;
+        if (admins <= 1) {
+          throw new ApiError(
+            409,
+            "CONFLICT",
+            "Нельзя удалить последнего администратора — иначе в системе не останется ни одного админа.",
+          );
+        }
+      }
+
+      const ownTickets = db.tickets.filter((ticket) => ticket.author_id === userId);
+      const ticketIds = new Set(ownTickets.map((ticket) => ticket.id));
+      const deletedAttachments = db.attachments
+        .filter((attachment) => ticketIds.has(attachment.ticket_id))
+        .map((attachment) => attachment.file_url);
+      const affectedWorkstations = ownTickets.flatMap(
+        (ticket) => ticket.workstation_ids,
+      );
+      const deletedPrevented = db.prevented_tickets.filter(
+        (record) => record.author_id === userId,
+      ).length;
+      const deletedAuthTokens = db.auth_tokens.filter(
+        (record) => record.user_id === userId,
+      ).length;
+
+      db.tickets = db.tickets.filter((ticket) => ticket.author_id !== userId);
+      db.attachments = db.attachments.filter(
+        (attachment) => !ticketIds.has(attachment.ticket_id),
+      );
+      db.prevented_tickets = db.prevented_tickets.filter(
+        (record) => record.author_id !== userId,
+      );
+      db.auth_tokens = db.auth_tokens.filter((record) => record.user_id !== userId);
+      db.users = db.users.filter((item) => item.id !== userId);
+      recomputeWorkstationStatuses(db, affectedWorkstations);
+
+      return {
+        user_id: userId,
+        deleted_tickets: ticketIds.size,
+        deleted_attachments: deletedAttachments,
+        deleted_prevented: deletedPrevented,
+        deleted_auth_tokens: deletedAuthTokens,
+      };
+    });
+  }
+
   async listRooms(): Promise<RoomSummary[]> {
     return readDb((db) =>
       db.rooms
@@ -499,6 +561,8 @@ export class MockRepository implements Repository {
         floor: input.floor,
         icon: input.icon,
         specs_profile: input.specs_profile,
+        brand_color_1: input.brand_color_1,
+        brand_color_2: input.brand_color_2,
         svg_coords: { ...input.svg_coords },
         yellow_threshold: input.yellow_threshold,
         red_threshold: input.red_threshold,
@@ -520,6 +584,8 @@ export class MockRepository implements Repository {
       room.floor = input.floor;
       room.icon = input.icon;
       room.specs_profile = input.specs_profile;
+      room.brand_color_1 = input.brand_color_1;
+      room.brand_color_2 = input.brand_color_2;
       room.svg_coords = { ...input.svg_coords };
       room.yellow_threshold = input.yellow_threshold;
       room.red_threshold = input.red_threshold;
@@ -608,8 +674,31 @@ export class MockRepository implements Repository {
     });
   }
 
-  async deleteWorkstation(workstationId: number): Promise<{ id: number }> {
+  async updateWorkstationLayout(
+    updates: WorkstationLayoutUpdate[],
+  ): Promise<Workstation[]> {
     return writeDb((db) => {
+      const now = new Date().toISOString();
+      const results: Workstation[] = [];
+      for (const update of updates) {
+        const station = db.workstations.find((item) => item.id === update.id);
+        if (!station) {
+          throw new ApiError(404, "WORKSTATION_NOT_FOUND", "Компьютер не найден.");
+        }
+        if (update.label !== undefined) {
+          assertWorkstationLabelAvailable(db, station.room_id, update.label, station.id);
+          station.label = update.label;
+        }
+        if (update.pos_x !== undefined) station.pos_x = update.pos_x;
+        if (update.pos_y !== undefined) station.pos_y = update.pos_y;
+        station.updated_at = now;
+        results.push(buildWorkstation(station));
+      }
+      return results;
+    });
+  }
+
+  async deleteWorkstation(workstationId: number): Promise<{ id: number }> {    return writeDb((db) => {
       const station = db.workstations.find((item) => item.id === workstationId);
       if (!station) {
         throw new ApiError(404, "WORKSTATION_NOT_FOUND", "Компьютер не найден.");

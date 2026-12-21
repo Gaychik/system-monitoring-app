@@ -474,19 +474,148 @@
   justify-content: space-between;
   overflow: hidden;
   border: 1px solid var(--room-line);
-  border-left: 3px solid var(--room);
-  border-radius: 10px;
-  padding: clamp(0.55rem, 1.3vw, 1.05rem);
+  border-radius: 12px;
+  padding: clamp(0.45rem, 1.05vw, 0.85rem);
   text-align: left;
-  color: var(--color-ink);
-  background: var(--room-bg);
+  color: var(--brand-ink, var(--color-ink));
+  background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
   box-shadow: inset 0 1px 0 var(--room-inset), 0 1px 2px rgba(22, 24, 29, 0.05);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
     border-color 0.2s ease;
   isolation: isolate;
+  container-type: inline-size;
   animation: var(--animate-fade-up);
+}
+
+.map-room[data-plaque-ink="dark"] {
+  --brand-ink: #10151d;
+}
+
+.map-room[data-plaque-ink="light"] {
+  --brand-ink: #ffffff;
+}
+
+.map-room[data-plaque-meta-ink="dark"] {
+  --brand-meta-ink: #10151d;
+}
+
+.map-room[data-plaque-meta-ink="light"] {
+  --brand-meta-ink: #ffffff;
+}
+
+/* У узких/невысоких аудиторий меньше внутренних отступов, чтобы название и бейдж помещались. */
+.map-room[data-narrow="true"],
+.map-room[data-compact="true"] {
+  padding: 0.35rem 0.4rem;
+}
+
+.map-room-title {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-size: clamp(0.82rem, 18.5cqw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+@container (max-width: 110px) {
+  .map-room-status-text {
+    display: none;
+  }
+
+  .map-room-status {
+    padding: 0.18rem;
+  }
+
+  /* В узкой карточке бейдж «пусто» и крупный счётчик ПК могут не поместиться
+     в одну строку — переносим счётчик на следующую, чтобы не было наложения. */
+  .map-room-meta {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+
+  .map-room-count {
+    margin-left: auto;
+  }
+}
+
+.map-room-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  color: var(--brand-meta-ink, var(--brand-ink));
+}
+
+.map-room-meta-left {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.map-room-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 0.14rem 0.34rem;
+  color: #1a2230;
+  font-size: clamp(0.42rem, 7cqw, 0.62rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+
+.map-room-status-dot {
+  flex-shrink: 0;
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  background: var(--room);
+}
+
+.map-room-status-text {
+  letter-spacing: 0.01em;
+}
+
+.map-room-count {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 12cqw, 1.1rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.map-room-empty {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 0.12rem 0.38rem;
+  color: #1a2230;
+  font-size: clamp(0.42rem, 7cqw, 0.62rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .map-room::after {
@@ -542,6 +671,91 @@
   height: 100%;
 }
 
+.floor-zone {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px dashed var(--blueprint-line-strong);
+  border-radius: 8px;
+  background: var(--blueprint-corridor);
+  color: var(--blueprint-text);
+  user-select: none;
+}
+
+.floor-zone[data-kind="corridor"] {
+  border-style: solid;
+  border-color: var(--blueprint-line);
+}
+
+.floor-zone-label {
+  font-family: var(--font-sans);
+  font-size: clamp(6px, 1.05vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.floor-zone[data-kind="corridor"] .floor-zone-label {
+  letter-spacing: 0.24em;
+}
+
+.floor-zone[data-kind="toilet"] {
+  border-style: solid;
+  border-color: var(--blueprint-line);
+  background: var(--blueprint-surface-strong);
+}
+
+.floor-zone[data-kind="toilet"] .floor-zone-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: clamp(6px, 0.8vw, 9px);
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
+.floor-zone[data-kind="stairs"] {
+  flex-direction: column;
+  border-style: solid;
+  border-color: var(--blueprint-line);
+  background: repeating-linear-gradient(
+    180deg,
+    var(--blueprint-surface-strong) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+.floor-zone[data-kind="stairs"] .floor-zone-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: clamp(6px, 0.78vw, 9px);
+  letter-spacing: 0.1em;
+  text-transform: none;
+}
+
+.floor-zone[data-kind="entrance"] {
+  z-index: 2;
+  border: 2px solid var(--color-brand-solid);
+  background: var(--color-brand-solid);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-solid) 22%, transparent);
+}
+
+.floor-zone-entrance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(6px, 0.86vw, 10px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
 /* ── Workstation plan ─────────────────────────────────────────────────── */
 .ws-tile {
   position: absolute;
@@ -552,8 +766,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
-  width: 19%;
-  height: 20%;
+  width: 16%;
+  height: 13%;
   border: 1px solid var(--color-line);
   border-radius: 10px;
   background: var(--color-surface);
@@ -593,7 +807,27 @@
   cursor: default;
 }
 
+/* Режим расстановки ПК в админ-панели. */
+.ws-tile-editable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ws-tile-editable[data-dragging="true"],
+.ws-tile-editable[data-dragging="true"]:hover {
+  z-index: 6;
+  cursor: grabbing;
+  transform: translate(-50%, -50%);
+  transition: none;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+}
+
 .ws-tile-label {
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: clamp(0.55rem, 1.5vw, 0.72rem);
   font-weight: 600;
@@ -676,9 +910,20 @@
 }
 
 [data-theme="dark"] .map-room {
+  background:
+    linear-gradient(rgba(7, 11, 18, 0.55), rgba(7, 11, 18, 0.55)),
+    linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  color: #ffffff;
+  --brand-meta-ink: #ffffff;
   box-shadow:
     inset 0 1px 0 var(--room-inset),
     0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .map-room-status,
+[data-theme="dark"] .map-room-empty {
+  background: rgba(8, 12, 20, 0.62);
+  color: #ffffff;
 }
 
 [data-theme="dark"] .map-room:hover {

@@ -12,9 +12,11 @@ import type {
   TicketStatus,
   TicketStatusUpdate,
   User,
+  UserDeleteResult,
   UserRole,
   Workstation,
   WorkstationCreateInput,
+  WorkstationLayoutUpdate,
   WorkstationUpdateInput,
 } from "@/lib/types";
 import type {
@@ -74,12 +76,20 @@ export interface Repository {
     confirmed_at: string | null;
   } | null>;
   confirmAuth(input: ConfirmAuthRecord): Promise<ConfirmAuthOutcome>;
+  /** Делает старый pending-токен недействительным (повторная отправка кода). */
+  invalidateAuthToken(token: string): Promise<void>;
 
   getUserById(id: number): Promise<User | null>;
   findUserByMessengerId(provider: "telegram" | "max", messengerId: string): Promise<User | null>;
   updateUserProfile(userId: number, input: UserProfileUpdate): Promise<User>;
   listUsers(): Promise<User[]>;
   updateUserRole(userId: number, role: UserRole): Promise<User>;
+  /**
+   * Удаляет пользователя и каскадно его заявки, вложения, prevented-записи и
+   * auth_tokens. Возвращает URL вложений, чтобы сервис удалил файлы с диска.
+   * Удаление последнего администратора запрещено (раздел 6 ТЗ).
+   */
+  deleteUser(userId: number): Promise<UserDeleteResult>;
 
   listRooms(): Promise<RoomSummary[]>;
   getRoom(roomId: number): Promise<RoomDetail | null>;
@@ -92,6 +102,10 @@ export interface Repository {
     workstationId: number,
     input: WorkstationUpdateInput,
   ): Promise<Workstation>;
+  /** Атомарно сохраняет позиции и подписи ПК из режима расстановки. */
+  updateWorkstationLayout(
+    updates: WorkstationLayoutUpdate[],
+  ): Promise<Workstation[]>;
   deleteWorkstation(workstationId: number): Promise<{ id: number }>;
   findWorkstationByQrToken(qrToken: string): Promise<WorkstationQrLookup | null>;
   getSettings(): Promise<SystemSettings>;

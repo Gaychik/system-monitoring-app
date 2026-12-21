@@ -104,6 +104,10 @@ export function LoginExperience() {
   const [expired, setExpired] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [finishing, setFinishing] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [cooldownLeft, setCooldownLeft] = useState(0);
   const finishingRef = useRef(false);
 
   const finishLogin = useCallback(
@@ -139,6 +143,9 @@ export function LoginExperience() {
       setProvider(data.provider);
       setAuth(data);
       setSecondsLeft(data.expires_in);
+      setCooldownUntil(Date.now() + 30_000);
+      setCooldownLeft(30);
+      setResendError(null);
       setStep("waiting");
     } catch (error) {
       setInitError(
@@ -215,6 +222,54 @@ export function LoginExperience() {
     return () => window.clearInterval(interval);
   }, [auth, step]);
 
+  useEffect(() => {
+    if (step !== "waiting" || !auth) return;
+    const update = () => {
+      setCooldownLeft(Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000)));
+    };
+    update();
+    const interval = window.setInterval(update, 500);
+    return () => window.clearInterval(interval);
+  }, [auth, cooldownUntil, step]);
+
+  const resendCode = useCallback(async () => {
+    if (!auth || resendBusy || finishingRef.current || cooldownLeft > 0) return;
+    setResendBusy(true);
+    setResendError(null);
+    setInitError(null);
+    try {
+      // replace_token инвалидирует старый код на сервере и сбрасывает таймер 5 минут.
+      const data = await apiRequest<AuthInitData>("/api/auth/init", {
+        method: "POST",
+        body: JSON.stringify({
+          provider: auth.provider,
+          replace_token: auth.token,
+        }),
+      });
+      setProvider(data.provider);
+      setAuth(data);
+      setSecondsLeft(data.expires_in);
+      setExpired(false);
+      setPollError(null);
+      setMockError(null);
+      setCooldownUntil(Date.now() + 30_000);
+      setCooldownLeft(30);
+      toast({
+        title: "Код отправлен повторно",
+        description: "Старый код больше не действует.",
+        tone: "success",
+      });
+    } catch (error) {
+      setResendError(
+        error instanceof Error
+          ? error.message
+          : "Не удалось отправить код повторно. Попробуйте ещё раз.",
+      );
+    } finally {
+      setResendBusy(false);
+    }
+  }, [auth, cooldownLeft, resendBusy, toast]);
+
   const resetToIdle = () => {
     if (finishingRef.current) return;
     setStep("idle");
@@ -223,6 +278,9 @@ export function LoginExperience() {
     setInitError(null);
     setPollError(null);
     setMockError(null);
+    setResendError(null);
+    setCooldownUntil(0);
+    setCooldownLeft(0);
   };
 
   const copyCode = async () => {
@@ -511,6 +569,37 @@ export function LoginExperience() {
                         {pollError}
                       </p>
                     )}
+
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        onClick={() => void resendCode()}
+                        disabled={resendBusy || cooldownLeft > 0}
+                        className="btn-outline w-full"
+                        aria-busy={resendBusy}
+                      >
+                        {resendBusy ? (
+                          <Spinner size={16} />
+                        ) : cooldownLeft > 0 ? (
+                          <Icon name="clock" size={16} />
+                        ) : (
+                          <Icon name="refresh" size={16} />
+                        )}
+                        {resendBusy
+                          ? "Отправляем новый код…"
+                          : cooldownLeft > 0
+                            ? `Отправить код повторно через ${formatCountdown(cooldownLeft)}`
+                            : "Отправить код повторно"}
+                      </button>
+                      {resendError && (
+                        <p
+                          role="alert"
+                          className="mt-2.5 rounded-lg border border-red/25 bg-red-soft px-3 py-2 text-[12px] leading-5 text-red"
+                        >
+                          {resendError}
+                        </p>
+                      )}
+                    </div>
 
                     {auth?.mock_auth_enabled && (
                       <div className="mt-5 rounded-lg border border-dashed border-line bg-cream/70 p-4">

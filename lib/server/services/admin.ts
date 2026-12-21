@@ -11,6 +11,7 @@ import type {
   UserRole,
   Workstation,
   WorkstationCreateInput,
+  WorkstationLayoutUpdate,
   WorkstationStatus,
   WorkstationUpdateInput,
 } from "@/lib/types";
@@ -18,6 +19,9 @@ import { ApiError, badRequest } from "@/lib/server/errors";
 
 const WORKSTATION_STATUSES: readonly WorkstationStatus[] = ["ok", "warning", "broken"];
 const USER_ROLES: readonly UserRole[] = ["student", "teacher", "admin"];
+const DEFAULT_BRAND_COLOR_1 = "#e6e1d8";
+const DEFAULT_BRAND_COLOR_2 = "#cfc9bd";
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const API_HOST_PATTERN =
   /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)(?::\d{1,5})?$/;
 
@@ -116,6 +120,18 @@ function parseIcon(value: unknown): RoomIcon {
   return enumField(value, ROOM_ICONS, "icon");
 }
 
+function parseBrandColor(value: unknown, field: string): string {
+  if (typeof value !== "string" || !HEX_COLOR_PATTERN.test(value.trim())) {
+    throw badRequest(`${field} должен быть цветом в формате #RRGGBB.`);
+  }
+  return value.trim().toLowerCase();
+}
+
+function parseBrandColorOrNull(value: unknown, field: string): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  return parseBrandColor(value, field);
+}
+
 function parseSpecsProfile(value: unknown): SpecsProfileId {
   return enumField(value, SPECS_PROFILE_IDS, "specs_profile");
 }
@@ -144,6 +160,14 @@ export function parseRoomCreate(body: Record<string, unknown>): RoomInput {
       body.specs_profile === undefined
         ? "informatics"
         : parseSpecsProfile(body.specs_profile),
+    brand_color_1:
+      body.brand_color_1 === undefined
+        ? DEFAULT_BRAND_COLOR_1
+        : parseBrandColor(body.brand_color_1, "brand_color_1"),
+    brand_color_2:
+      body.brand_color_2 === undefined
+        ? DEFAULT_BRAND_COLOR_2
+        : parseBrandColorOrNull(body.brand_color_2, "brand_color_2"),
     svg_coords: parseCoords(body.svg_coords),
     yellow_threshold: yellow,
     red_threshold: red,
@@ -170,6 +194,14 @@ export function mergeRoomUpdate(
       body.specs_profile === undefined
         ? current.specs_profile
         : parseSpecsProfile(body.specs_profile),
+    brand_color_1:
+      body.brand_color_1 === undefined
+        ? current.brand_color_1
+        : parseBrandColor(body.brand_color_1, "brand_color_1"),
+    brand_color_2:
+      body.brand_color_2 === undefined
+        ? current.brand_color_2
+        : parseBrandColorOrNull(body.brand_color_2, "brand_color_2"),
     svg_coords:
       body.svg_coords === undefined
         ? { ...current.svg_coords }
@@ -244,6 +276,44 @@ export function mergeWorkstationUpdate(
   if (body.status !== undefined) next.status = parseStatus(body.status);
   if (body.api_url !== undefined) next.api_url = parseApiUrl(body.api_url);
   return next;
+}
+
+export function parseWorkstationLayoutUpdates(
+  body: Record<string, unknown>,
+): WorkstationLayoutUpdate[] {
+  if (!Array.isArray(body.updates) || body.updates.length === 0) {
+    throw badRequest("Передайте массив updates с изменениями ПК.");
+  }
+  if (body.updates.length > 500) {
+    throw badRequest("За один запрос можно сохранить не более 500 ПК.");
+  }
+  const seen = new Set<number>();
+  return body.updates.map((item, index) => {
+    const raw = asObject(item, `updates[${index}]`);
+    const id = intField(raw.id, `updates[${index}].id`, 1, Number.MAX_SAFE_INTEGER);
+    if (seen.has(id)) {
+      throw badRequest(`Компьютер #${id} указан в updates несколько раз.`);
+    }
+    seen.add(id);
+    const update: WorkstationLayoutUpdate = { id };
+    if (raw.label !== undefined) {
+      update.label = requiredText(raw.label, `updates[${index}].label`, 40);
+    }
+    if (raw.pos_x !== undefined) {
+      update.pos_x = numberField(raw.pos_x, `updates[${index}].pos_x`);
+    }
+    if (raw.pos_y !== undefined) {
+      update.pos_y = numberField(raw.pos_y, `updates[${index}].pos_y`);
+    }
+    if (
+      update.label === undefined &&
+      update.pos_x === undefined &&
+      update.pos_y === undefined
+    ) {
+      throw badRequest(`Для ПК #${id} не передано ни одного изменения.`);
+    }
+    return update;
+  });
 }
 
 export function parseUserRole(value: unknown): UserRole {

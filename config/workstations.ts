@@ -1,4 +1,4 @@
-import type { SpecsProfileId } from "@/config/floorplan";
+import { ROOM_LAYOUTS, type SpecsProfileId } from "@/config/floorplan";
 import type { WorkstationSpecs } from "@/lib/types";
 
 /**
@@ -97,107 +97,93 @@ export interface WorkstationSeed {
   api_url: string | null;
 }
 
-/** Сетка 4 × 3: координаты — центры карточек ПК в процентах (0–100). */
-export const WORKSTATION_GRID = [
-  { x: 15, y: 35 },
-  { x: 38.5, y: 35 },
-  { x: 61.5, y: 35 },
-  { x: 85, y: 35 },
-  { x: 15, y: 60 },
-  { x: 38.5, y: 60 },
-  { x: 61.5, y: 60 },
-  { x: 85, y: 60 },
-  { x: 15, y: 85 },
-  { x: 38.5, y: 85 },
-  { x: 61.5, y: 85 },
-  { x: 85, y: 85 },
-] as const;
-
-const QR_TOKENS: Record<number, string[]> = {
-  1: [
-    "6ecf955274da6872",
-    "4528021aed2738a7",
-    "16ac462a7ddbc121",
-    "4812a6f35649cadc",
-    "53018d8196afa17d",
-    "4ba2190abfb206c4",
-    "4eb2b771d3b7c445",
-    "72aa7fb1cd448aed",
-    "4871de7dcf3dbb6c",
-    "9ee5d9046bb989fe",
-    "1deaeb1c63be0c54",
-    "0a1736059f57f904",
-  ],
-  2: [
-    "a9e724d2b1fc1aa1",
-    "87885c1958d36655",
-    "0b69ecc0075c1db4",
-    "3f36a8a16c0fe474",
-    "ad7aa3c4a3bf0a04",
-    "8ab35f956ab00a26",
-    "e27d452049fab0ad",
-    "1fcc09b56db341a7",
-    "0c9eaeae77cc5582",
-    "d3598a8097480273",
-    "0037619b9e4ec379",
-    "47a30f52527ee020",
-  ],
-  3: [
-    "fdc51e8d5da19eb4",
-    "8b0fe53f6f2b119e",
-    "ba1ffcb3700f6079",
-    "288c794e49923541",
-    "8157c8fadd2a8b02",
-    "a2a820a4269ef649",
-    "7a1351d7dd2d5110",
-    "00302f5d6ba14bbc",
-    "fd1da638d19b7504",
-    "dd54c2f5b05f5a18",
-    "51497ebace55d89b",
-    "47208dd8c58509c7",
-  ],
-  4: [
-    "b8b2a095ef89319b",
-    "fc07ef8d5ad14277",
-    "41fee4318fc60f72",
-    "d7160e3b4f524a69",
-    "8f2fc47d521429b0",
-    "f2d9cf5a5a0c37d0",
-    "ccff769f6f188eb4",
-    "3a2fc5b92a70a121",
-    "1592ee9ecf723dc8",
-    "879b5255aa28a4b9",
-    "ff53dcb806bd33df",
-    "942b780e52ae3db1",
-  ],
-};
-
-const ROOM_SPEC_PROFILE: Record<number, SpecsProfileId> = {
-  1: "informatics",
-  2: "programming",
-  3: "networks",
-  4: "robotics",
-};
-
-const WORKSTATION_API_BASE = "http://192.168.10.";
+interface SeedGrid {
+  columns: number;
+  rows: number;
+}
 
 /**
- * Сид-набор ПК для мок-режима. В реальном проекте ПК приходят из PostgreSQL
- * (workstations + specs), а этот файл нужен только для локального запуска.
+ * Сетка ПК под количество рабочих мест в аудитории.
+ * Максимум 5 колонок и 5 рядов — карточки не накладываются друг на друга,
+ * верхняя часть поля остаётся свободной под доску/преподавателя.
  */
-export const WORKSTATION_SEEDS: WorkstationSeed[] = Array.from({ length: 4 }, (_, roomIndex) => {
-  const roomId = roomIndex + 1;
-  return WORKSTATION_GRID.map((position, pcIndex) => {
-    const index = pcIndex + 1;
-    return {
-      id: roomIndex * 12 + index,
-      room_id: roomId,
-      label: `PC-${String(index).padStart(2, "0")}`,
-      pos_x: position.x,
-      pos_y: position.y,
-      qr_token: QR_TOKENS[roomId]?.[pcIndex] ?? `${roomId}-${index}`,
-      specs_profile: ROOM_SPEC_PROFILE[roomId] ?? "informatics",
-      api_url: `${WORKSTATION_API_BASE}${10 + roomIndex * 12 + index}:9100`,
-    };
-  });
-}).flat();
+function seedGrid(count: number): SeedGrid {
+  if (count <= 0) return { columns: 0, rows: 0 };
+  if (count === 1) return { columns: 1, rows: 1 };
+  if (count === 2) return { columns: 2, rows: 1 };
+  if (count === 3) return { columns: 3, rows: 1 };
+  if (count === 4) return { columns: 2, rows: 2 };
+  if (count <= 6) return { columns: 3, rows: 2 };
+  if (count <= 9) return { columns: 3, rows: 3 };
+  if (count <= 12) return { columns: 4, rows: 3 };
+  if (count <= 16) return { columns: 4, rows: 4 };
+  if (count <= 20) return { columns: 5, rows: 4 };
+  return { columns: 5, rows: 5 };
+}
+
+function roundPercent(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function seedPosition(index: number, grid: SeedGrid): { x: number; y: number } {
+  const { columns, rows } = grid;
+  const row = Math.floor(index / columns);
+  const column = index % columns;
+  const x =
+    columns <= 1
+      ? 50
+      : 10 + (column / (columns - 1)) * 80;
+  let y: number;
+  if (rows <= 1) {
+    y = 54;
+  } else if (rows === 2) {
+    y = row === 0 ? 40 : 68;
+  } else {
+    y = 24 + (row / (rows - 1)) * 60;
+  }
+  return { x: roundPercent(x), y: roundPercent(y) };
+}
+
+/** Детерминированный 16-символьный QR-токен без серверных зависимостей. */
+function seedQrToken(roomId: number, pcNumber: number): string {
+  const text = `system-vizor-top:${roomId}:${pcNumber}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ code, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+}
+
+/**
+ * Сид-набор ПК для мок-режима: 16 аудиторий 3-го этажа, всего 211 ПК.
+ * В реальном проекте ПК приходят из PostgreSQL (workstations + specs),
+ * а этот файл нужен только для локального запуска и первичного сида.
+ */
+export const WORKSTATION_SEEDS: WorkstationSeed[] = (() => {
+  const seeds: WorkstationSeed[] = [];
+  let globalIndex = 0;
+  for (const room of ROOM_LAYOUTS) {
+    const count = room.workstation_count;
+    const grid = seedGrid(count);
+    for (let index = 0; index < count; index += 1) {
+      globalIndex += 1;
+      const position = seedPosition(index, grid);
+      seeds.push({
+        id: globalIndex,
+        room_id: room.id,
+        label: `PC-${String(index + 1).padStart(2, "0")}`,
+        pos_x: position.x,
+        pos_y: position.y,
+        qr_token: seedQrToken(room.id, index + 1),
+        specs_profile: room.specs_profile,
+        api_url: `http://pc-${globalIndex}.academy.local:9100`,
+      });
+    }
+  }
+  return seeds;
+})();
+
+export const WORKSTATION_SEED_TOTAL = WORKSTATION_SEEDS.length;

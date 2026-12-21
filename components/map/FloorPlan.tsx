@@ -1,28 +1,65 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import type { FloorZone } from "@/config/floorplan";
+import { Icon } from "@/components/ui/Icon";
 import { roomColorLabel } from "@/lib/domain/status";
-import type { RoomSummary } from "@/lib/types";
-
-const ROOM_ICONS: Record<string, IconName> = {
-  code: "monitor",
-  terminal: "grid",
-  network: "wifi",
-  cpu: "bolt",
-};
+import type { RoomColor, RoomSummary } from "@/lib/types";
 
 interface FloorPlanProps {
   aspectRatio: string;
   rooms: RoomSummary[];
+  zones: FloorZone[];
   onRoomClick: (roomId: number) => void;
+}
+
+const SHORT_STATUS: Record<RoomColor, string> = {
+  green: "Норма",
+  yellow: "Заявки",
+  red: "Критично",
+};
+
+function hexLuminance(hex: string): number {
+  const normalized = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) return 0.5;
+  const channels = [0, 2, 4].map((offset) => {
+    const value = parseInt(normalized.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return (
+    0.2126 * (channels[0] ?? 0) +
+    0.7152 * (channels[1] ?? 0) +
+    0.0722 * (channels[2] ?? 0)
+  );
+}
+
+/**
+ * Фон плашки градиентный; название стоит в верхнем левом углу, где начинается
+ * brand_color_1. Поэтому контраст текста считаем по первому цвету, а не по
+ * среднему: белый+красный и серый+красный получают тёмный текст на светлой
+ * части, а чёрный/синий/кофейный — светлый.
+ */
+function plaqueInk(room: RoomSummary): "dark" | "light" {
+  return hexLuminance(room.brand_color_1) > 0.2 ? "dark" : "light";
+}
+
+/** Цвет текста для нижних бейджей — по второму цвету градиента (там, где они стоят). */
+function plaqueMetaInk(room: RoomSummary): "dark" | "light" {
+  return hexLuminance(room.brand_color_2 ?? room.brand_color_1) > 0.2
+    ? "dark"
+    : "light";
+}
+
+/** Мягкий перенос в camelCase-названиях (WhisperArts → Whisper|Arts), чтобы не рвать слово случайно. */
+function titleWithSoftBreaks(title: string): string {
+  return title.replace(/([a-zа-яё])([A-ZА-ЯЁ])/g, "$1\u200b$2");
 }
 
 function FloorBlueprint() {
   return (
     <svg
       className="floorplan-blueprint"
-      viewBox="0 0 1000 720"
+      viewBox="0 0 1000 420"
       preserveAspectRatio="none"
       aria-hidden="true"
     >
@@ -36,188 +73,112 @@ function FloorBlueprint() {
           />
         </pattern>
       </defs>
-      <rect width="1000" height="720" fill="url(#floor-grid)" />
+      <rect width="1000" height="420" fill="url(#floor-grid)" />
+      {/* Внешний контур здания 3-го этажа. */}
       <rect
-        x="26"
-        y="299"
-        width="948"
-        height="86"
-        rx="28"
-        fill="var(--blueprint-corridor)"
-        stroke="var(--blueprint-line)"
+        x="20"
+        y="14"
+        width="960"
+        height="340"
+        rx="16"
+        fill="var(--blueprint-surface)"
+        stroke="var(--blueprint-line-strong)"
+        strokeWidth="3"
       />
-      <path
-        d="M 70 342 H 930"
-        fill="none"
-        stroke="var(--blueprint-faint)"
-        strokeWidth="2"
-        strokeDasharray="10 12"
-        strokeLinecap="round"
-      />
-      <text
-        x="500"
-        y="338"
-        textAnchor="middle"
-        fill="var(--blueprint-text)"
-        fontSize="11"
-        fontFamily="var(--font-sans)"
-        fontWeight="700"
-        letterSpacing="4"
-      >
-        КОРИДОР
-      </text>
-
-      <g fill="none" stroke="var(--blueprint-line-strong)" strokeWidth="2">
-        <rect
-          x="472"
-          y="64"
-          width="56"
-          height="198"
-          rx="12"
-          fill="var(--blueprint-surface)"
-        />
-        {Array.from({ length: 8 }, (_, index) => (
-          <path key={index} d={`M 480 ${86 + index * 21} H 520`} strokeLinecap="round" />
-        ))}
-        <path d="M 500 76 V 250" stroke="var(--blueprint-line)" />
-      </g>
-
-      <g>
-        <rect
-          x="472"
-          y="426"
-          width="56"
-          height="214"
-          rx="12"
-          fill="var(--blueprint-surface)"
-          stroke="var(--blueprint-line)"
-        />
-        <rect
-          x="480"
-          y="650"
-          width="40"
-          height="28"
-          rx="8"
-          fill="var(--blueprint-entry-bg)"
-        />
-        <path
-          d="m495 669 5-7 5 7"
-          fill="none"
-          stroke="var(--blueprint-entry-line)"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <text
-          x="500"
-          y="704"
-          textAnchor="middle"
-          fill="var(--blueprint-text)"
-          fontSize="10"
-          fontFamily="var(--font-sans)"
-          fontWeight="700"
-          letterSpacing="2.5"
-        >
-          ВХОД
-        </text>
-      </g>
-
-      <g fill="var(--blueprint-plant)">
-        <circle cx="44" cy="682" r="7" />
-        <circle cx="54" cy="674" r="5" />
-        <circle cx="66" cy="683" r="6" />
-      </g>
-      <g fill="var(--blueprint-plant-soft)">
-        <circle cx="946" cy="44" r="7" />
-        <circle cx="936" cy="36" r="5" />
-      </g>
     </svg>
   );
 }
 
-export function FloorPlan({ aspectRatio, rooms, onRoomClick }: FloorPlanProps) {
+function FloorZoneLayer({ zones }: { zones: FloorZone[] }) {
   return (
-    <div
-      className="floorplan-shell relative w-full overflow-hidden rounded-lg border border-line"
-      style={{ aspectRatio }}
-    >
-      <FloorBlueprint />
-      {rooms.map((room, index) => {
+    <>
+      {zones.map((zone) => {
+        const style = {
+          left: `${zone.svg_coords.x}%`,
+          top: `${zone.svg_coords.y}%`,
+          width: `${zone.svg_coords.w}%`,
+          height: `${zone.svg_coords.h}%`,
+        } satisfies CSSProperties;
+        return (
+          <div
+            key={zone.id}
+            className="floor-zone"
+            data-kind={zone.kind}
+            style={style}
+            aria-hidden="true"
+          >
+            {zone.kind === "entrance" ? (
+              <span className="floor-zone-entrance" title={zone.label}>
+                <Icon name="arrowRight" size={12} aria-hidden="true" />
+                <span>Вход</span>
+                <span>Выход</span>
+              </span>
+            ) : (
+              <span className="floor-zone-label">{zone.label}</span>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function FloorPlan({ aspectRatio, rooms, zones, onRoomClick }: FloorPlanProps) {
+  return (
+    <div className="-mx-0.5 overflow-x-auto pb-1 sm:mx-0">
+      <div
+        className="floorplan-shell relative w-full min-w-[680px] overflow-hidden rounded-lg border border-line sm:min-w-0"
+        style={{ aspectRatio }}
+      >
+        <FloorBlueprint />
+        <FloorZoneLayer zones={zones} />
+        {rooms.map((room, index) => {
         const statusText = roomColorLabel(room.status_color);
-        const aria = `Аудитория ${room.number}, ${room.title}. ${statusText}, ${room.total_workstations} ПК.`;
+        const aria = `Аудитория ${room.title}. ${statusText}, ${room.total_workstations} ПК.`;
         const style = {
           left: `${room.svg_coords.x}%`,
           top: `${room.svg_coords.y}%`,
           width: `${room.svg_coords.w}%`,
           height: `${room.svg_coords.h}%`,
-          animationDelay: `${index * 70}ms`,
-        } satisfies CSSProperties;
+          animationDelay: `${index * 45}ms`,
+          "--brand-1": room.brand_color_1,
+          "--brand-2": room.brand_color_2 ?? room.brand_color_1,
+        } as CSSProperties;
 
         return (
           <button
             key={room.id}
             type="button"
-            className="map-room group text-left"
+            className="map-room group"
             data-color={room.status_color}
+            data-plaque-ink={plaqueInk(room)}
+            data-plaque-meta-ink={plaqueMetaInk(room)}
+            data-narrow={room.svg_coords.w < 10 ? "true" : undefined}
+            data-compact={room.svg_coords.h < 15 ? "true" : undefined}
             style={style}
             onClick={() => onRoomClick(room.id)}
             aria-label={aria}
+            title={`${room.title} · ${statusText} · ${room.total_workstations} ПК`}
           >
-            <span className="flex w-full items-start justify-between gap-2">
-              <span
-                className="flex size-6 items-center justify-center rounded-[10px] sm:size-8 sm:rounded-xl"
-                style={{ background: "var(--room-soft)", color: "var(--room)" }}
-              >
-                <Icon
-                  name={ROOM_ICONS[room.icon] ?? "monitor"}
-                  size={15}
-                  className="sm:hidden"
-                />
-                <Icon
-                  name={ROOM_ICONS[room.icon] ?? "monitor"}
-                  size={18}
-                  className="hidden sm:block"
-                />
-              </span>
-              <span className="flex items-center gap-2">
-                {room.affected_workstations_count > 0 && (
-                  <span
-                    className="hidden items-center gap-1 rounded-full px-2 py-1 font-mono text-[9px] font-semibold sm:inline-flex"
-                    style={{ background: "var(--room-soft)", color: "var(--room)" }}
-                  >
-                  {room.affected_workstations_count} ПК
-                  </span>
+            <span className="map-room-title">{titleWithSoftBreaks(room.title)}</span>
+            <span className="map-room-meta">
+              <span className="map-room-meta-left">
+                <span className="map-room-status" title={statusText}>
+                  <span className="map-room-status-dot" />
+                  <span className="map-room-status-text">{SHORT_STATUS[room.status_color]}</span>
+                </span>
+                {room.total_workstations === 0 && (
+                  <span className="map-room-empty">пусто</span>
                 )}
-                <span
-                  className="mt-1 size-2.5 shrink-0 rounded-full ring-2 ring-surface"
-                  style={{ background: "var(--room)" }}
-                />
               </span>
-            </span>
-
-            <span className="min-w-0">
-              <span className="block font-mono text-[19px] font-bold leading-none tracking-[-0.04em] text-ink sm:text-[28px] xl:text-[32px]">
-                {room.number}
-              </span>
-              <span className="mt-1 hidden truncate text-[11px] font-semibold text-ink/55 sm:block">
-                {room.title}
-              </span>
-            </span>
-
-            <span className="flex w-full items-center justify-between gap-2">
-              <span
-                className="truncate text-[9px] font-bold uppercase tracking-[0.10em] sm:text-[10px]"
-                style={{ color: "var(--room)" }}
-              >
-                {statusText}
-              </span>
-              <span className="hidden items-center gap-1 font-mono text-[9px] text-ink/35 lg:flex">
+              <span className="map-room-count">
                 {room.total_workstations} ПК
               </span>
             </span>
           </button>
         );
-      })}
+        })}
+      </div>
     </div>
   );
 }
