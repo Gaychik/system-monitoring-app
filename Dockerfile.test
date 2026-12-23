@@ -1,0 +1,21 @@
+# Образ для запуска всех тестов проекта в контейнере.
+# Секреты (.env) в образ не копируются — тесты используют моки и не ходят в сеть.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /workspace
+
+# Сначала только манифесты зависимостей — слой кэшируется между сборками
+COPY tg-bot/requirements.txt tg-bot/requirements-dev.txt /tmp/reqs/tg/
+COPY max-bot/requirements.txt max-bot/requirements-dev.txt /tmp/reqs/max/
+RUN pip install --no-cache-dir -r /tmp/reqs/tg/requirements-dev.txt \
+    && pip install --no-cache-dir -r /tmp/reqs/max/requirements-dev.txt \
+    && rm -rf /tmp/reqs
+
+COPY . /workspace
+RUN chmod +x /workspace/scripts/run-tests.sh
+
+CMD ["sh", "/workspace/scripts/run-tests.sh"]

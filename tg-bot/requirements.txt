@@ -1,0 +1,7 @@
+aiogram==3.17.0
+aiohttp-socks==0.10.1
+fastapi==0.115.6
+uvicorn==0.34.0
+httpx==0.28.1
+pydantic==2.10.6
+pydantic-settings==2.7.1

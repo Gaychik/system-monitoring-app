@@ -1,0 +1,69 @@
+services:
+  tg-bot:
+    build:
+      context: ./tg-bot
+      dockerfile: Dockerfile
+    image: academy-tg-bot:latest
+    container_name: tg-bot
+    env_file:
+      - ./tg-bot/.env
+    restart: unless-stopped
+    expose:
+      - "3001"
+    networks:
+      - academy_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3001/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  max-bot:
+    build:
+      context: ./max-bot
+      dockerfile: Dockerfile
+    image: academy-max-bot:latest
+    container_name: max-bot
+    env_file:
+      - ./max-bot/.env
+    restart: unless-stopped
+    expose:
+      - "3002"
+    networks:
+      - academy_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3002/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  academy_net:
+    name: academy_net
+    driver: bridge
