@@ -1,0 +1,8 @@
+services:
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    image: academy-bots-tests:latest
+    # Секреты сюда намеренно не передаются: тесты работают на моках.
+    command: ["sh", "/workspace/scripts/run-tests.sh"]

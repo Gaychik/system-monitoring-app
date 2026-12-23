@@ -1,0 +1,13 @@
+# Контекст сборки тестового образа (каталог ботов: корень проекта или bots/)
+.git
+.gitignore
+.gitattributes
+**/.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+**/.env
+**/*.log
+**/*.pid
+README.md

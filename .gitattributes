@@ -1,0 +1,6 @@
+# Единые окончания строк: .sh-скрипты для Linux-сервера должны быть с LF
+* text=auto
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+Dockerfile text eol=lf
